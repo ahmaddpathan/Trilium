@@ -11,6 +11,7 @@ import searchService from "../../../services/search/services/search.js";
 import SearchContext from "../../../services/search/search_context.js";
 import TaskContext from "../../../services/task_context.js";
 import { z } from "zod";
+import { parseCsvToWorkbook } from "@triliumnext/commons/src/lib/spreadsheet/parse_from_csv.js";
 
 import { applyTextEdits, getContentPreview, getLlmNote, getLlmParentNotes, getNoteContentForLlm, getNoteMeta, getSvgImageError, isExcludedFromLlm, LLM_NOTE_TYPES, PROTECTED_SYSTEM_NOTES, setNoteContentFromLlm, SVG_MIME, TOOL_LIMITS } from "./helpers.js";
 import { defineTools } from "./tool_registry.js";
@@ -288,6 +289,7 @@ export const noteTools = defineTools({
             "- 'relationMap': visual map of note relations (JSON content)",
             "- 'search': saved search (content is the search query)",
             "- 'mindMap': mind map (JSON content)",
+            "- 'spreadsheet': creates a blank workbook (provide empty content)",
             "- 'image': an SVG drawing (content is complete SVG source, mime 'image/svg+xml'; no other image formats). For flowcharts, sequence, class or state diagrams prefer 'mermaid'.",
             "Common mime values for code notes:",
             "'text/javascript' (plain JavaScript, not executed as a Trilium script),",
@@ -299,8 +301,12 @@ export const noteTools = defineTools({
         inputSchema: z.object({
             parentNoteId: z.string().describe("The ID of the parent note. Use 'root' for top-level notes."),
             title: z.string().describe("The title of the new note"),
-            content: z.string().describe("The content of the note (Markdown for text notes, plain text for code notes, SVG source for image notes, empty string for render notes)"),
-            type: z.enum(LLM_NOTE_TYPES).describe("The type of note to create."),
+            content: z.string().describe(
+                "Markdown for text notes, plain text for code notes, " +
+                "SVG source for image notes, empty string for render and spreadsheet notes"
+            ),
+            type: z.enum([ ...LLM_NOTE_TYPES, "spreadsheet" ] as const)
+                .describe("The type of note to create."),
             mime: z.string().optional().describe("MIME type, REQUIRED for code notes (e.g. 'application/javascript;env=backend', 'text/jsx'). Ignored for other types.")
         }),
         mutates: true,
@@ -325,15 +331,26 @@ export const noteTools = defineTools({
                 return { error: "Cannot create note under a protected parent" };
             }
 
-            const htmlContent = type === "text"
-                ? markdownImport.renderToHtml(content, title)
-                : content;
+            let noteContent = content;
+
+            if (type === "text") {
+                noteContent = markdownImport.renderToHtml(content, title);
+            } else if (type === "spreadsheet") {
+                if (content !== "") {
+                    return {
+                        error: "Spreadsheet creation requires empty content"
+                    };
+                }
+
+                mime = "application/json";
+                noteContent = JSON.stringify(parseCsvToWorkbook(""));
+            }
 
             try {
                 const { note } = noteService.createNewNote({
                     parentNoteId,
                     title,
-                    content: htmlContent,
+                    content: noteContent,
                     type,
                     ...(mime ? { mime } : {})
                 });
