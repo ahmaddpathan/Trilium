@@ -126,12 +126,14 @@ const rangeContent = JSON.stringify({
 describe("get_spreadsheet_range", () => {
     beforeEach(() => becca.reset());
 
-    it("reads a single cell, so B3 returns 1200", () => {
-        buildNote({ id: "book", type: "spreadsheet", content: rangeContent });
+    it("reads a single cell, so B3 returns 1200, with the note's blobId", () => {
+        const note = buildNote({ id: "book", type: "spreadsheet", content: rangeContent });
+        note.blobId = "current-version";
         const result = readCells({ noteId: "book", sheet: "Products", range: "B3" });
 
         expect(result).toEqual({
-            noteId: "book", sheetId: "products", sheetName: "Products", range: "B3",
+            noteId: "book", blobId: "current-version",
+            sheetId: "products", sheetName: "Products", range: "B3",
             cells: [[{ v: 1200, t: 2 }]]
         });
         expect(result).not.toBeInstanceOf(Promise);
@@ -139,9 +141,9 @@ describe("get_spreadsheet_range", () => {
     });
 
     it("returns only the requested rectangle, with empty cells as null", () => {
-        buildNote({ id: "book", type: "spreadsheet", content: rangeContent });
+        const { blobId } = buildNote({ id: "book", type: "spreadsheet", content: rangeContent });
         const expected = {
-            noteId: "book", sheetId: "products", sheetName: "Products", range: "A2:B5",
+            noteId: "book", blobId, sheetId: "products", sheetName: "Products", range: "A2:B5",
             cells: [
                 [{ v: "Product", t: 1 }, { v: "Price", t: 1 }],
                 [{ v: "Laptop", t: 1 }, { v: 1200, t: 2 }],
@@ -172,11 +174,11 @@ describe("get_spreadsheet_range", () => {
     });
 
     it("selects a sheet by ID or by name, and reports an unknown sheet", () => {
-        buildNote({ id: "book", type: "spreadsheet", content: rangeContent });
+        const { blobId } = buildNote({ id: "book", type: "spreadsheet", content: rangeContent });
 
         for (const sheet of ["notes", "Notes"]) {
             expect(readCells({ noteId: "book", sheet, range: "B3" })).toEqual({
-                noteId: "book", sheetId: "notes", sheetName: "Notes", range: "B3",
+                noteId: "book", blobId, sheetId: "notes", sheetName: "Notes", range: "B3",
                 cells: [[{ v: "other sheet" }]]
             });
         }

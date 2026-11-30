@@ -305,9 +305,11 @@ describe("mcp", () => {
             const result = JSON.parse(read.content[0].text);
             expect(read.isError).toBeUndefined();
             expect(result).toEqual({
-                noteId: spreadsheetId, sheetId: "prices", sheetName: "Prices", range: "A2:B3",
+                noteId: spreadsheetId, blobId: becca.getNote(spreadsheetId)?.blobId,
+                sheetId: "prices", sheetName: "Prices", range: "A2:B3",
                 cells: [[{ v: "Product" }, { v: "Price" }], [{ v: "Laptop" }, { v: 1200, t: 2 }]]
             });
+            expect(result.blobId).toBeTruthy();
             expect(JSON.stringify(result)).not.toContain("outside the range");
 
             const tooLarge = await readRange("A1:Z1000");

@@ -62,7 +62,8 @@ export const spreadsheetTools = defineTools({
             "j columns right of the range's top-left cell. An empty cell is null.",
             "Otherwise v is the stored value, f the formula when there is one",
             "(v is then its last computed result), and t the stored value type",
-            "(1 string, 2 number, 3 boolean, 4 forced string)."
+            "(1 string, 2 number, 3 boolean, 4 forced string).",
+            "blobId identifies the version of the spreadsheet the cells were read from."
         ].join(" "),
         inputSchema: z.object({
             noteId: z.string().min(1).describe("The ID of the spreadsheet note"),
@@ -95,6 +96,7 @@ export const spreadsheetTools = defineTools({
                 const worksheet = findSpreadsheetSheet(workbook, sheet);
                 return {
                     noteId: note.noteId,
+                    blobId: note.blobId,
                     sheetId: worksheet.id,
                     sheetName: worksheet.name,
                     range: formatA1Range(parsedRange.range),
