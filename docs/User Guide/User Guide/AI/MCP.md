@@ -19,6 +19,8 @@ Trilium does not ask for approval of the calls an external assistant makes; that
 
 Use `get_spreadsheet_info` with a spreadsheet note's `noteId` to list its sheets without returning the workbook's cell contents. The result includes the note ID, title, current `blobId`, and each sheet's ID, name, declared row and column counts, and hidden status. A `null` count means that dimension is absent from the stored workbook.
 
+If the spreadsheet has no saved workbook yet, make a change in the spreadsheet editor before requesting its metadata.
+
 Sheets appear in workbook order, including hidden sheets. This operation reads the note without modifying it. Notes excluded with `#excludeFromLlm` remain hidden, and locked protected notes cannot be read.
 
 ### Authentication

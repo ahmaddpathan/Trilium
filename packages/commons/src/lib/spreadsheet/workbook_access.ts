@@ -7,6 +7,9 @@ import {
 
 /** Validates spreadsheet data for structured access without changing the lenient render parser. */
 export function parseSpreadsheetWorkbook(content: string): PersistedData {
+    if (content === "") {
+        throw new Error("Spreadsheet is empty. Edit it in the spreadsheet editor first.");
+    }
     const parsed = parseWorkbookData(content);
     if (!parsed.ok) {
         throw new Error("Spreadsheet content is not valid JSON");
@@ -36,7 +39,8 @@ export function parseSpreadsheetWorkbook(content: string): PersistedData {
                 throw new Error(`Invalid ${dimension} for spreadsheet sheet: ${id}`);
             }
         }
-        if (value.hidden !== undefined && value.hidden !== 0 && value.hidden !== 1) {
+        // Univer uses 2 for a very hidden sheet.
+        if (value.hidden !== undefined && value.hidden !== 0 && value.hidden !== 1 && value.hidden !== 2) {
             throw new Error(`Invalid hidden flag for spreadsheet sheet: ${id}`);
         }
         if (value.cellData !== undefined && !isRecord(value.cellData)) {
@@ -85,13 +89,15 @@ function orderedSheetIds(workbook: IWorkbookData): string[] {
         return ids;
     }
     if (!Array.isArray(workbook.sheetOrder)
-        || workbook.sheetOrder.some((id) => typeof id !== "string"
-            || !Object.hasOwn(workbook.sheets, id))
+        || workbook.sheetOrder.some((id) => typeof id !== "string")
         || new Set(workbook.sheetOrder).size !== workbook.sheetOrder.length) {
         throw new Error("Invalid spreadsheet sheet order");
     }
     const ordered = new Set(workbook.sheetOrder);
-    return [...workbook.sheetOrder, ...ids.filter((id) => !ordered.has(id))];
+    return [
+        ...workbook.sheetOrder.filter((id) => Object.hasOwn(workbook.sheets, id)),
+        ...ids.filter((id) => !ordered.has(id))
+    ];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
