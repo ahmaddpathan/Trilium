@@ -251,6 +251,7 @@ describe("set_spreadsheet_range", () => {
         expect(getSpreadsheetTool("set_spreadsheet_range").mutates).toBe(true);
         expect(note.saveRevision).toHaveBeenCalledTimes(1);
         expect(readCells({ noteId: "book", sheet: "Products", range: "A2:C6" })).toMatchObject({
+            blobId: "blob-1",
             cells: [
                 [{ v: "Product", t: 1 }, { v: "Price", t: 1 }, null],
                 [{ v: "Tablet", t: 1 }, { v: 300, t: 2 }, null],

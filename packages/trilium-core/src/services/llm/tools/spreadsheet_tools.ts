@@ -124,8 +124,8 @@ export const spreadsheetTools = defineTools({
             "Formulas (strings starting with '=') cannot be written. A written cell keeps its",
             "formatting and loses its old value and formula; cells outside the range are not",
             `changed. A write covers at most ${MAX_RANGE_CELLS} cells.`,
-            "Pass the blobId from get_spreadsheet_info, or from the previous write, as",
-            "expectedBlobId: the write is refused if the spreadsheet changed since then.",
+            "Pass the blobId from get_spreadsheet_range, get_spreadsheet_info or the previous",
+            "write as expectedBlobId: the write is refused if the spreadsheet changed since then.",
             "Returns the sheet, the normalized range and the new blobId."
         ].join(" "),
         inputSchema: z.object({
@@ -211,6 +211,6 @@ function getStaleBlobError(note: BNote, expectedBlobId: string): string | null {
     if (note.blobId === expectedBlobId) {
         return null;
     }
-    return "Stale expectedBlobId: the spreadsheet changed since it was read. Call "
-        + "get_spreadsheet_info for the current blobId, read the range again and retry.";
+    return "Stale expectedBlobId: the spreadsheet changed since it was read. Read the range "
+        + "again with get_spreadsheet_range, which returns the current blobId, and retry.";
 }

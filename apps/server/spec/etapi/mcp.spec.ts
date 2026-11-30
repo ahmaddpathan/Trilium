@@ -373,6 +373,7 @@ describe("mcp", () => {
                 [{ v: "Product" }, { v: "Price" }, null],
                 [{ v: "Laptop" }, { v: 999, t: 2 }, { v: "updated", t: 1 }]
             ]);
+            expect(read.body.blobId).toBe(write.body.blobId);
             const stored = JSON.parse(String(becca.getNote(spreadsheetId)?.getContent()));
             expect(stored.workbook.sheets.prices.cellData[2][1])
                 .toEqual({ v: 999, t: 2, s: "money" });
