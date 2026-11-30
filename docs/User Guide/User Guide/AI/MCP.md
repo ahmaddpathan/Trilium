@@ -21,6 +21,14 @@ To protect your notes from unauthorized access, the MCP server requires authenti
 
 To configure authentication, first create an <a class="reference-link" href="../Advanced%20Usage/ETAPI%20(REST%20API).md">ETAPI (REST API)</a> token by going to <a class="reference-link" href="../Basic%20Concepts%20and%20Features/UI%20Elements/Options.md">Options</a> → _ETAPI_. Then follow the instructions in <a class="reference-link" href="../Basic%20Concepts%20and%20Features/UI%20Elements/Options.md">Options</a> → _AI / LLM_, by looking at the _How to connect an assistant_ section under MCP.
 
+### Creating spreadsheet notes
+
+External assistants can create spreadsheet notes using the `create_note` tool. Set the note type to `spreadsheet` and provide an empty string as content.
+
+Trilium automatically initializes a blank workbook containing a worksheet named `Sheet1`. The spreadsheet can then be opened and edited using the spreadsheet editor.
+
+Non-empty initial content is not supported when creating spreadsheet notes through this tool.
+
 ## Third-party alternatives
 
 The following are alternatives to Trilium's built-in MCP feature. Since Trilium's AI implementation is still experimental, its tooling might not be as mature as external tools.

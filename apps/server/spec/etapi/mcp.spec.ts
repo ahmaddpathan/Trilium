@@ -226,6 +226,82 @@ describe("mcp", () => {
             expect(parsed.content).toContain("MCP test note content");
         });
 
+        it("creates and persists a valid spreadsheet through MCP", async () => {
+            const response = await mcpPost(app)
+                .send(jsonRpc("tools/call", {
+                    name: "create_note",
+                    arguments: {
+                        parentNoteId: "root",
+                        title: "MCP Spreadsheet Integration Test",
+                        type: "spreadsheet",
+                        content: ""
+                    }
+                }))
+                .expect(200);
+
+            const body = parseSseResponse(response.text);
+            expect(body.result.isError).not.toBe(true);
+
+            const result = JSON.parse(body.result.content[0].text);
+
+            expect(result.success).toBe(true);
+            expect(result.noteId).toBeTruthy();
+            expect(result.type).toBe("spreadsheet");
+            expect(result.title).toBe("MCP Spreadsheet Integration Test");
+
+            const note = becca.getNote(result.noteId);
+
+            expect(note).toBeDefined();
+            expect(note?.type).toBe("spreadsheet");
+            expect(note?.mime).toBe("application/json");
+
+            const persistedContent = cls.init(() => note?.getContent());
+
+            expect(typeof persistedContent).toBe("string");
+
+            const data = JSON.parse(String(persistedContent));
+
+            expect(data.version).toBe(1);
+            expect(data.workbook.sheetOrder).toHaveLength(1);
+
+            const sheetId = data.workbook.sheetOrder[0];
+            const sheet = data.workbook.sheets[sheetId];
+
+            expect(sheet.id).toBe(sheetId);
+            expect(sheet.name).toBe("Sheet1");
+            expect(sheet.rowCount).toBe(1000);
+            expect(sheet.columnCount).toBe(20);
+            expect(sheet.cellData).toEqual({});
+        });
+
+        it("rejects invalid spreadsheet creation through MCP", async () => {
+            const response = await mcpPost(app)
+                .send(jsonRpc("tools/call", {
+                    name: "create_note",
+                    arguments: {
+                        parentNoteId: "root",
+                        title: "Invalid MCP Spreadsheet",
+                        type: "spreadsheet",
+                        content: "invalid workbook content"
+                    }
+                }))
+                .expect(200);
+
+            const body = parseSseResponse(response.text);
+
+            expect(body.result.isError).toBe(true);
+
+            const result = JSON.parse(body.result.content[0].text);
+
+            expect(result).toEqual({
+                error: "Spreadsheet creation requires empty content"
+            });
+
+            expect(
+                becca.getNote("root")?.getChildNotes()
+                    .some(note => note.title === "Invalid MCP Spreadsheet")
+            ).toBe(false);
+        });
         it("records the links in the content it writes", async () => {
             async function callTool(name: string, args: Record<string, unknown>) {
                 const response = await mcpPost(app)
