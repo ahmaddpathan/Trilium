@@ -21,6 +21,14 @@ Use `get_spreadsheet_info` with a spreadsheet note's `noteId` to list its sheets
 
 Sheets appear in workbook order, including hidden sheets. This operation reads the note without modifying it. Notes excluded with `#excludeFromLlm` remain hidden, and locked protected notes cannot be read.
 
+### Reading a range of cells
+
+Use `get_spreadsheet_range` to read part of one sheet instead of the whole workbook. Pass the spreadsheet note's `noteId`, the sheet's ID or name, and a range in A1 notation, such as `B3` or `A2:B5`. A sheet name works only when no other sheet shares it; otherwise use the sheet ID from `get_spreadsheet_info`.
+
+The result includes the sheet's ID and name, the normalized range, the note's current `blobId` and `cells`, which holds the range row by row. An empty cell is `null`. For any other cell, `v` is the stored value, `f` is the formula when the cell has one (`v` is then its last computed result), and `t` is the stored value type.
+
+A read covers at most 10,000 cells, and whole columns or rows such as `A:A` or `2:2` are not supported. This operation reads the note without modifying it. Notes excluded with `#excludeFromLlm` remain hidden, and locked protected notes cannot be read.
+
 ### Authentication
 
 To protect your notes from unauthorized access, the MCP server requires authentication. Generally MCP servers need to support OAuth for authentication, but Trilium uses a simpler mechanism using Bearer tokens.
