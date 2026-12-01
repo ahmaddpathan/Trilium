@@ -65,9 +65,10 @@ export const spreadsheetTools = defineTools({
             "Use get_spreadsheet_info first to find the sheet's ID or name.",
             "cells holds the range row by row: cells[i][j] is the cell i rows below and",
             "j columns right of the range's top-left cell. An empty cell is null.",
-            "Otherwise v is the stored value, f the formula when there is one",
-            "(v is then its last stored result, which set_spreadsheet_range does not",
-            "recalculate), and t the stored value type",
+            "Otherwise v is the stored value, f the formula when present,",
+            "si the shared formula identifier when present, and t the stored value type.",
+            "For formula cells, v is the last stored result, which set_spreadsheet_range",
+            "does not recalculate.",
             "(1 string, 2 number, 3 boolean, 4 forced string).",
             "blobId identifies the version of the spreadsheet the cells were read from."
         ].join(" "),

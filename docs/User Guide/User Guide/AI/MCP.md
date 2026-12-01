@@ -31,6 +31,8 @@ The result includes the sheet's ID and name, the normalized range, the note's cu
 
 A read covers at most 10,000 cells, and whole columns or rows such as `A:A` or `2:2` are not supported. This operation reads the note without modifying it. Notes excluded with `#excludeFromLlm` remain hidden, and locked protected notes cannot be read.
 
+Cells belonging to a shared formula group also return si, the shared formula identifier, even when no cached value is available.
+
 ### Writing a range of cells
 
 Use `set_spreadsheet_range` to change the values in a rectangle of cells on one sheet. Pass the spreadsheet note's `noteId`, the sheet's ID or name, a range in A1 notation, and `values`, which holds the new cells row by row in the exact shape of the range. Each value is a number, a string, a boolean, or `null` to clear the cell.

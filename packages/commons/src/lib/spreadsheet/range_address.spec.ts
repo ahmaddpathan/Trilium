@@ -102,6 +102,18 @@ describe("formatA1Range", () => {
 });
 
 describe("readRange", () => {
+    it("identifies shared formulas with and without cached values", () => {
+        const sheet = editableSheet();
+        sheet.cellData[5][2] = { si: "tax" };
+
+        expect(readRange(sheet, range("C3:C6"))).toEqual([
+            [{ v: 1440, f: "=B3*1.2", si: "tax", t: 2 }],
+            [{ v: 0, si: "tax", t: 2 }],
+            [{ v: 120, si: "tax", t: 2 }],
+            [{ v: null, si: "tax" }]
+        ]);
+    });
+
     it("reads B3 as 1200", () => {
         expect(readRange(sheet, range("B3"))).toEqual([[{ v: 1200, t: 2 }]]);
     });

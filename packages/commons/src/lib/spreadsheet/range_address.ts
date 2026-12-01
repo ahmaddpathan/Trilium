@@ -45,6 +45,8 @@ export interface RangeCell {
     /** The formula, when the cell has one (e.g. "=SUM(A1:A3)"). `v` is then its last cached result. */
     f?: string;
     /** Univer's value type (1 string, 2 number, 3 boolean, 4 forced string), when stored. */
+    /** Shared formula identifier, when the cell belongs to a formula group. */
+    si?: string;
     t?: number;
 }
 
@@ -225,10 +227,11 @@ function toRangeCell(cell: ICellData | undefined): RangeCell | null {
 
     const text = cell.v == null || cell.v === "" ? getCellDocumentText(cell) : "";
     const v = cell.v != null && cell.v !== "" ? cell.v : text || null;
-    if (v === null && !cell.f) return null;
+    if (v === null && !cell.f && !cell.si) return null;
 
     const result: RangeCell = { v };
     if (cell.f) result.f = cell.f;
+    if (cell.si) result.si = cell.si;
     if (cell.t != null) result.t = cell.t;
     return result;
 }
