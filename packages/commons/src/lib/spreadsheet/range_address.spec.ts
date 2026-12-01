@@ -296,5 +296,13 @@ describe("writeRange", () => {
             [{ v: 1, t: 2 }], [{ v: 2, t: 2 }], [{ v: 3, t: 2 }]
         ]);
         expect(JSON.stringify(group.cellData)).not.toContain("tax");
+
+        // Stored JSON can hold null rows and cells; the shared formula check skips them.
+        const withNulls = editableSheet();
+        const rows = withNulls.cellData as Record<number, Record<number, unknown> | null>;
+        rows[10] = null;
+        (rows[3] as Record<number, unknown>)[4] = null;
+        expect(readRange(written("C3:C5", [[1], [2], [3]], withNulls), range("C3:C5")))
+            .toEqual([[{ v: 1, t: 2 }], [{ v: 2, t: 2 }], [{ v: 3, t: 2 }]]);
     });
 });

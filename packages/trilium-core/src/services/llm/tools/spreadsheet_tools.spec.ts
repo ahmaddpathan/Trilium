@@ -388,6 +388,19 @@ describe("set_spreadsheet_range", () => {
             expect(note.setContent).not.toHaveBeenCalled();
         }
     });
+
+    it("returns a generic error if writing the range throws a non-Error value", () => {
+        const note = buildWritableSheet({ id: "book" });
+        vi.spyOn(JSON, "stringify").mockImplementationOnce(() => {
+            throw "private write failure";
+        });
+
+        expect(writeCells({
+            noteId: "book", sheet: "Products", range: "B3", values: [[1]], expectedBlobId: "blob-0"
+        })).toEqual({ error: "Invalid spreadsheet workbook" });
+        expect(note.saveRevision).not.toHaveBeenCalled();
+        expect(note.setContent).not.toHaveBeenCalled();
+    });
 });
 
 /**
