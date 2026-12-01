@@ -85,6 +85,15 @@ describe("get_spreadsheet_info", () => {
         expect(readContent).not.toHaveBeenCalled();
     });
 
+    it("rejects binary content in a spreadsheet note", () => {
+        const note = buildNote({ type: "spreadsheet" });
+        note.getContent = () => new Uint8Array([1, 2, 3]);
+
+        expect(tool.execute({ noteId: note.noteId })).toEqual({
+            error: "Spreadsheet content must be JSON text"
+        });
+    });
+
     it("reports malformed workbooks without leaking their contents", () => {
         for (const malformed of ["private malformed JSON", "null", "{}", '{"version":1,"workbook":[]}']) {
             const note = buildNote({ type: "spreadsheet", content: malformed });
@@ -93,6 +102,17 @@ describe("get_spreadsheet_info", () => {
             expect(JSON.stringify(result)).not.toContain("private malformed JSON");
             expect(note.getContent()).toBe(malformed);
         }
+    });
+
+    it("returns a generic error if reading metadata throws a non-Error value", () => {
+        const note = buildNote({ type: "spreadsheet", content });
+        vi.spyOn(note, "getTitleOrProtected").mockImplementationOnce(() => {
+            throw "private metadata failure";
+        });
+
+        expect(tool.execute({ noteId: note.noteId })).toEqual({
+            error: "Invalid spreadsheet workbook"
+        });
     });
 });
 
