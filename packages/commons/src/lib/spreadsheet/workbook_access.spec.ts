@@ -104,6 +104,41 @@ describe("spreadsheet workbook access", () => {
         })).workbook)).toEqual([]);
     });
 
+    it("reports an untouched spreadsheet separately from invalid JSON", () => {
+        expect(() => parseSpreadsheetWorkbook("")).toThrow(
+            "Spreadsheet is empty. Edit it in the spreadsheet editor first."
+        );
+        expect(() => parseSpreadsheetWorkbook(" ")).toThrow("valid JSON");
+    });
+
+    it("skips stale order entries and includes the remaining sheets", () => {
+        const source = fixture();
+        source.workbook.sheetOrder = ["constructor", "second", "deleted"];
+        const parsed = parseSpreadsheetWorkbook(JSON.stringify(source));
+
+        expect(getSpreadsheetSheets(parsed.workbook).map((sheet) => sheet.id))
+            .toEqual(["second", "first"]);
+        expect(findSpreadsheetSheet(parsed.workbook, "first").name).toBe("Expenses");
+        expect(parsed.workbook.sheetOrder).toEqual(source.workbook.sheetOrder);
+    });
+
+    it("preserves visible, hidden, and very hidden states from Univer", () => {
+        const parsed = parseSpreadsheetWorkbook(JSON.stringify({
+            version: 1,
+            workbook: {
+                sheets: {
+                    visible: { id: "visible", name: "Visible", hidden: 0 },
+                    hidden: { id: "hidden", name: "Hidden", hidden: 1 },
+                    veryHidden: { id: "veryHidden", name: "Very hidden", hidden: 2 }
+                }
+            }
+        }));
+
+        expect(getSpreadsheetSheets(parsed.workbook).map((sheet) => sheet.hidden))
+            .toEqual([false, true, true]);
+        expect(findSpreadsheetSheet(parsed.workbook, "veryHidden").hidden).toBe(2);
+    });
+
     it("rejects malformed JSON and malformed top-level or sheet structures", () => {
         expect(() => parseSpreadsheetWorkbook("{broken")).toThrow("valid JSON");
         const invalid = [
@@ -135,7 +170,7 @@ describe("spreadsheet workbook access", () => {
                 }))).toThrow(dimension);
             }
         }
-        for (const hidden of [null, "1", 2, false]) {
+        for (const hidden of [null, "1", 3, false]) {
             expect(() => parseSpreadsheetWorkbook(JSON.stringify({
                 version: 1, workbook: { sheets: { s: { id: "s", name: "S", hidden } } }
             }))).toThrow("hidden");
@@ -145,7 +180,7 @@ describe("spreadsheet workbook access", () => {
                 version: 1, workbook: { sheets: { s: { id: "s", name: "S", cellData } } }
             }))).toThrow("cell data");
         }
-        for (const sheetOrder of [null, "first", ["first", "first"], ["missing"], [1]]) {
+        for (const sheetOrder of [null, "first", ["first", "first"], [1]]) {
             expect(() => parseSpreadsheetWorkbook(JSON.stringify({
                 ...fixture(), workbook: { ...fixture().workbook, sheetOrder }
             }))).toThrow("sheet order");

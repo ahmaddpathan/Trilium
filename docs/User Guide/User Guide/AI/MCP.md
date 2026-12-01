@@ -19,6 +19,8 @@ Trilium does not ask for approval of the calls an external assistant makes; that
 
 Use `get_spreadsheet_info` with a spreadsheet note's `noteId` to list its sheets without returning the workbook's cell contents. The result includes the note ID, title, current `blobId`, and each sheet's ID, name, declared row and column counts, and hidden status. A `null` count means that dimension is absent from the stored workbook.
 
+If the spreadsheet has no saved workbook yet, make a change in the spreadsheet editor before requesting its metadata.
+
 Sheets appear in workbook order, including hidden sheets. This operation reads the note without modifying it. Notes excluded with `#excludeFromLlm` remain hidden, and locked protected notes cannot be read.
 
 ### Reading a range of cells
@@ -50,6 +52,14 @@ Notes excluded with `#excludeFromLlm` remain hidden, and locked protected notes 
 To protect your notes from unauthorized access, the MCP server requires authentication. Generally MCP servers need to support OAuth for authentication, but Trilium uses a simpler mechanism using Bearer tokens.
 
 To configure authentication, first create an <a class="reference-link" href="../Advanced%20Usage/ETAPI%20(REST%20API).md">ETAPI (REST API)</a> token by going to <a class="reference-link" href="../Basic%20Concepts%20and%20Features/UI%20Elements/Options.md">Options</a> → _ETAPI_. Then follow the instructions in <a class="reference-link" href="../Basic%20Concepts%20and%20Features/UI%20Elements/Options.md">Options</a> → _AI / LLM_, by looking at the _How to connect an assistant_ section under MCP.
+
+### Creating spreadsheet notes
+
+External assistants can create spreadsheet notes using the `create_note` tool. Set the note type to `spreadsheet` and provide an empty string as content.
+
+Trilium automatically initializes a blank workbook containing a worksheet named `Sheet1`. The spreadsheet can then be opened and edited using the spreadsheet editor.
+
+Non-empty initial content is not supported when creating spreadsheet notes through this tool.
 
 ## Third-party alternatives
 
