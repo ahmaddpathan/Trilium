@@ -2,11 +2,10 @@ import {
     becca, cls, note_service as noteService, options as optionService
 } from "@triliumnext/core";
 import { Application } from "express";
-import supertest from "supertest";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import config from "../../src/services/config.js";
-import { login } from "./utils.js";
+import { callMcpTool, login } from "./utils.js";
 
 let app: Application;
 let token: string;
@@ -70,23 +69,14 @@ describe("mcp spreadsheet workflow", () => {
     });
 });
 
+function callTool(name: string, args: Record<string, unknown>) {
+    return callMcpTool(app, token, name, args);
+}
+
 async function createSpreadsheet(title: string) {
     const created = await callTool("create_note", {
         parentNoteId: "root", title, type: "spreadsheet", content: ""
     });
     expect(created.body.success).toBe(true);
     return created.body.noteId as string;
-}
-
-async function callTool(name: string, args: Record<string, unknown>) {
-    const response = await supertest(app)
-        .post("/mcp")
-        .set("Host", "localhost")
-        .set("Accept", "application/json, text/event-stream")
-        .set("Authorization", token)
-        .send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })
-        .expect(200);
-    const data = response.text.split("\n").find((line) => line.startsWith("data: "));
-    const { result } = JSON.parse(data?.slice("data: ".length) ?? "null");
-    return { isError: result.isError, body: JSON.parse(result.content[0].text) };
 }

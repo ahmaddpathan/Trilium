@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import config from "../../src/services/config.js";
 import etapiTokenService from "../../src/services/etapi_tokens.js";
-import { createNote, login } from "./utils.js";
+import { callMcpTool, createNote, login, parseSseResponse } from "./utils.js";
 
 let app: Application;
 let token: string;
@@ -16,15 +16,6 @@ const MCP_ACCEPT = "application/json, text/event-stream";
 /** Builds a JSON-RPC 2.0 request body for MCP. */
 function jsonRpc(method: string, params?: Record<string, unknown>, id: number = 1) {
     return { jsonrpc: "2.0", id, method, params };
-}
-
-/** Parses the JSON-RPC response from an SSE response text. */
-function parseSseResponse(text: string) {
-    const dataLine = text.split("\n").find(line => line.startsWith("data: "));
-    if (!dataLine) {
-        throw new Error(`No SSE data line found in response: ${text}`);
-    }
-    return JSON.parse(dataLine.slice("data: ".length));
 }
 
 /** An MCP request carrying no credentials at all. */
@@ -292,18 +283,14 @@ describe("mcp", () => {
                 })
                 .expect(201);
             const spreadsheetId = created.body.note.noteId as string;
-            async function readRange(range: string) {
-                const response = await mcpPost(app)
-                    .send(jsonRpc("tools/call", {
-                        name: "get_spreadsheet_range",
-                        arguments: { noteId: spreadsheetId, sheet: "Prices", range }
-                    }))
-                    .expect(200);
-                return parseSseResponse(response.text).result;
+            function readRange(range: string) {
+                return callMcpTool(app, token, "get_spreadsheet_range", {
+                    noteId: spreadsheetId, sheet: "Prices", range
+                });
             }
 
             const read = await readRange("A2:B3");
-            const result = JSON.parse(read.content[0].text);
+            const result = read.body;
             expect(read.isError).toBeUndefined();
             expect(result).toEqual({
                 noteId: spreadsheetId, blobId: becca.getNote(spreadsheetId)?.blobId,
@@ -315,7 +302,7 @@ describe("mcp", () => {
 
             const tooLarge = await readRange("A1:Z1000");
             expect(tooLarge.isError).toBe(true);
-            expect(JSON.parse(tooLarge.content[0].text).error).toContain("26000 cells");
+            expect(tooLarge.body.error).toContain("26000 cells");
         });
 
         it("writes a spreadsheet range through authenticated MCP, guarded by blobId", async () => {
@@ -344,14 +331,8 @@ describe("mcp", () => {
                 })
                 .expect(201);
             const spreadsheetId = created.body.note.noteId as string;
-            async function callTool(name: string, args: Record<string, unknown>) {
-                const response = await mcpPost(app)
-                    .send(jsonRpc("tools/call", {
-                        name, arguments: { noteId: spreadsheetId, ...args }
-                    }))
-                    .expect(200);
-                const { result } = parseSseResponse(response.text);
-                return { isError: result.isError, body: JSON.parse(result.content[0].text) };
+            function callTool(name: string, args: Record<string, unknown>) {
+                return callMcpTool(app, token, name, { noteId: spreadsheetId, ...args });
             }
 
             const info = await callTool("get_spreadsheet_info", {});
@@ -466,10 +447,7 @@ describe("mcp", () => {
 
         it("records the links in the content it writes", async () => {
             async function callTool(name: string, args: Record<string, unknown>) {
-                const response = await mcpPost(app)
-                    .send(jsonRpc("tools/call", { name, arguments: args }))
-                    .expect(200);
-                return JSON.parse(parseSseResponse(response.text).result.content[0].text);
+                return (await callMcpTool(app, token, name, args)).body;
             }
             const linkTargets = (id: string) =>
                 becca.getNote(id)?.getRelations("internalLink").map(relation => relation.value);
