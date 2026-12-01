@@ -277,7 +277,7 @@ describe("set_spreadsheet_range", () => {
 
         expect(result).toEqual({
             noteId: "book", sheetId: "products", sheetName: "Products", range: "A3:B4",
-            blobId: "blob-1"
+            blobId: "blob-1", formulasNotRecalculated: 1
         });
         expect(result).not.toBeInstanceOf(Promise);
         expect(getSpreadsheetTool("set_spreadsheet_range").mutates).toBe(true);
@@ -310,6 +310,7 @@ describe("set_spreadsheet_range", () => {
             noteId: "book", sheet: "Products", range: "B6:C6",
             values: [[1500, null]], expectedBlobId: "blob-0"
         }) as { blobId: string };
+        expect(first).not.toHaveProperty("formulasNotRecalculated");
         const second = writeCells({
             noteId: "book", sheet: "Products", range: "A1",
             values: [[null]], expectedBlobId: first.blobId
@@ -324,6 +325,29 @@ describe("set_spreadsheet_range", () => {
         const cells = JSON.parse(String(note.getContent())).workbook.sheets.products.cellData;
         expect(cells[0][0]).toEqual({ s: "title" });
         expect(cells[5][1]).toEqual({ v: 1500, t: 2 });
+    });
+
+    it("reports formulas it does not recalculate, which keep their stored result", () => {
+        const content = JSON.stringify({
+            version: 1,
+            workbook: {
+                sheetOrder: ["calc"],
+                sheets: {
+                    calc: {
+                        id: "calc", name: "Calc",
+                        cellData: { 0: { 0: { v: 10, t: 2 }, 1: { v: 20, t: 2, f: "=A1*2" } } }
+                    }
+                }
+            }
+        });
+        buildWritableSheet({ id: "calc", content });
+
+        expect(writeCells({
+            noteId: "calc", sheet: "Calc", range: "A1", values: [[50]], expectedBlobId: "blob-0"
+        })).toMatchObject({ range: "A1", blobId: "blob-1", formulasNotRecalculated: 1 });
+        expect(readCells({ noteId: "calc", sheet: "Calc", range: "A1:B1" })).toMatchObject({
+            blobId: "blob-1", cells: [[{ v: 50, t: 2 }, { v: 20, t: 2, f: "=A1*2" }]]
+        });
     });
 
     it("refuses a stale expectedBlobId before reading the note", () => {

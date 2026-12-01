@@ -1,5 +1,6 @@
 import {
-    formatA1Range, MAX_RANGE_CELLS, parseA1Range, type RangeWriteValue, readRange, writeRange
+    countFormulaCells, formatA1Range, MAX_RANGE_CELLS, parseA1Range, type RangeWriteValue,
+    readRange, writeRange
 } from "@triliumnext/commons/src/lib/spreadsheet/range_address.js";
 import {
     findSpreadsheetSheet, getSpreadsheetSheets, parseSpreadsheetWorkbook
@@ -65,7 +66,8 @@ export const spreadsheetTools = defineTools({
             "cells holds the range row by row: cells[i][j] is the cell i rows below and",
             "j columns right of the range's top-left cell. An empty cell is null.",
             "Otherwise v is the stored value, f the formula when there is one",
-            "(v is then its last computed result), and t the stored value type",
+            "(v is then its last stored result, which set_spreadsheet_range does not",
+            "recalculate), and t the stored value type",
             "(1 string, 2 number, 3 boolean, 4 forced string).",
             "blobId identifies the version of the spreadsheet the cells were read from."
         ].join(" "),
@@ -126,7 +128,11 @@ export const spreadsheetTools = defineTools({
             `changed. A write covers at most ${MAX_RANGE_CELLS} cells.`,
             "Pass the blobId from get_spreadsheet_range, get_spreadsheet_info or the previous",
             "write as expectedBlobId: the write is refused if the spreadsheet changed since then.",
-            "Returns the sheet, the normalized range and the new blobId."
+            "Returns the sheet, the normalized range and the new blobId.",
+            "Formulas are not recalculated. When the workbook holds formula cells, the result",
+            "includes formulasNotRecalculated, their number: their stored results, also what",
+            "get_spreadsheet_range returns, can be out of date until a cell they depend on is",
+            "edited in Trilium's spreadsheet editor. Tell the user when that matters."
         ].join(" "),
         inputSchema: z.object({
             noteId: z.string().min(1).describe("The ID of the spreadsheet note"),
@@ -171,6 +177,7 @@ export const spreadsheetTools = defineTools({
 
             let worksheet: IWorksheetData;
             let newContent: string;
+            let formulaCells: number;
             try {
                 worksheet = findSpreadsheetSheet(parseSpreadsheetWorkbook(content).workbook, sheet);
                 const result = writeRange(worksheet, parsedRange.range, values);
@@ -181,6 +188,7 @@ export const spreadsheetTools = defineTools({
                 // so the other sheets are written back from the stored JSON as they were.
                 const stored = JSON.parse(content) as PersistedData;
                 stored.workbook.sheets[worksheet.id] = result.sheet;
+                formulaCells = countFormulaCells(stored.workbook);
                 newContent = JSON.stringify(stored);
             } catch (error) {
                 return {
@@ -196,7 +204,8 @@ export const spreadsheetTools = defineTools({
                 sheetId: worksheet.id,
                 sheetName: worksheet.name,
                 range: formatA1Range(parsedRange.range),
-                blobId: note.blobId
+                blobId: note.blobId,
+                ...(formulaCells > 0 ? { formulasNotRecalculated: formulaCells } : {})
             };
         }
     }

@@ -13,6 +13,7 @@ import {
     getCellDocumentText,
     type ICellData,
     type IRange,
+    type IWorkbookData,
     type IWorksheetData
 } from "./workbook_model.js";
 
@@ -189,6 +190,24 @@ export function writeRange(
         }
     }
     return { ok: true, sheet: { ...sheet, cellData } };
+}
+
+/**
+ * The number of cells in the workbook that hold a formula, their own (`f`) or a shared one
+ * (`si`). A write does not recalculate formulas, so these cells keep their last stored result.
+ */
+export function countFormulaCells(workbook: IWorkbookData): number {
+    let count = 0;
+    for (const sheet of Object.values(workbook.sheets)) {
+        for (const cells of Object.values(sheet.cellData ?? {})) {
+            for (const cell of Object.values(cells ?? {})) {
+                if (cell?.f || cell?.si) {
+                    count++;
+                }
+            }
+        }
+    }
+    return count;
 }
 
 function parseCell(text: string): { row: number; column: number } | null {

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     columnIndex,
     columnLetters,
+    countFormulaCells,
     formatA1Range,
     MAX_RANGE_CELLS,
     parseA1Range,
@@ -10,7 +11,7 @@ import {
     readRange,
     writeRange
 } from "./range_address.js";
-import type { IWorksheetData } from "./workbook_model.js";
+import type { IWorkbookData, IWorksheetData } from "./workbook_model.js";
 
 /** The team's "MCP Spreadsheet Test" sheet: a header row, then products and prices (B3 = 1200). */
 const sheet: IWorksheetData = {
@@ -304,5 +305,24 @@ describe("writeRange", () => {
         (rows[3] as Record<number, unknown>)[4] = null;
         expect(readRange(written("C3:C5", [[1], [2], [3]], withNulls), range("C3:C5")))
             .toEqual([[{ v: 1, t: 2 }], [{ v: 2, t: 2 }], [{ v: 3, t: 2 }]]);
+    });
+});
+
+describe("countFormulaCells", () => {
+    it("counts own and shared formula cells on every sheet, skipping empty entries", () => {
+        const second = {
+            id: "sheet-2", name: "Sheet2",
+            cellData: { 0: { 0: { v: 3, f: "=Sheet1!B2" }, 1: null }, 1: null }
+        } as unknown as IWorksheetData;
+        const bare = { id: "sheet-3", name: "Sheet3" } as IWorksheetData;
+        const workbook = {
+            sheetOrder: ["sheet-1", "sheet-2", "sheet-3"],
+            sheets: { "sheet-1": editableSheet(), "sheet-2": second, "sheet-3": bare }
+        } as unknown as IWorkbookData;
+
+        const withoutFormulas = { sheetOrder: ["sheet-3"], sheets: { "sheet-3": bare } };
+
+        expect(countFormulaCells(workbook)).toBe(5);
+        expect(countFormulaCells(withoutFormulas as unknown as IWorkbookData)).toBe(0);
     });
 });
