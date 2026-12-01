@@ -251,6 +251,18 @@ describe("get_spreadsheet_range", () => {
             expect(read).not.toHaveBeenCalled();
         }
     });
+
+    it("returns a generic error if reading the range throws a non-Error value", () => {
+        const note = buildNote({ id: "book", type: "spreadsheet", content: rangeContent });
+        Object.defineProperty(note, "blobId", {
+            get: () => {
+                throw "private range failure";
+            }
+        });
+
+        expect(readCells({ noteId: "book", sheet: "Products", range: "B3" }))
+            .toEqual({ error: "Invalid spreadsheet workbook" });
+    });
 });
 
 describe("set_spreadsheet_range", () => {
