@@ -27,7 +27,7 @@ Sheets appear in workbook order, including hidden sheets. This operation reads t
 
 Use `get_spreadsheet_range` to read part of one sheet instead of the whole workbook. Pass the spreadsheet note's `noteId`, the sheet's ID or name, and a range in A1 notation, such as `B3` or `A2:B5`. A sheet name works only when no other sheet shares it; otherwise use the sheet ID from `get_spreadsheet_info`.
 
-The result includes the sheet's ID and name, the normalized range, the note's current `blobId` and `cells`, which holds the range row by row. An empty cell is `null`. For any other cell, `v` is the stored value, `f` is the formula when the cell has one (`v` is then its last computed result), and `t` is the stored value type.
+The result includes the sheet's ID and name, the normalized range, the note's current `blobId` and `cells`, which holds the range row by row. An empty cell is `null`. For any other cell, `v` is the stored value, `f` is the formula when the cell has one (`v` is then its last stored result, which a write through `set_spreadsheet_range` does not recalculate), and `t` is the stored value type.
 
 A read covers at most 10,000 cells, and whole columns or rows such as `A:A` or `2:2` are not supported. This operation reads the note without modifying it. Notes excluded with `#excludeFromLlm` remain hidden, and locked protected notes cannot be read.
 
@@ -44,6 +44,8 @@ A written cell keeps its formatting and loses its previous value and formula. Ce
 *   the range covers more than 10,000 cells or lies outside the sheet's rows and columns;
 *   a value would land in a cell hidden by a merged cell;
 *   the write would overwrite the cell that holds a shared formula while other cells outside the range still use it.
+
+The tool does not recalculate formulas. A formula keeps its last stored result, so after a write that changes a cell the formula depends on, it shows an outdated value, both in `get_spreadsheet_range` and in the spreadsheet editor, which does not recalculate formulas when it opens a note. The value is updated once a cell it depends on is edited in the spreadsheet editor. When the workbook contains formulas, the result of the write includes `formulasNotRecalculated`, the number of formula cells that might be affected.
 
 Notes excluded with `#excludeFromLlm` remain hidden, and locked protected notes cannot be modified.
 
