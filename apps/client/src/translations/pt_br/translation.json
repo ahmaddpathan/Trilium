@@ -93,7 +93,11 @@
     "headings": "Cabeçalhos",
     "no_headings_or_anchors": "Essa nota não contém nenhum cabeçalho ou âncora.",
     "title_from_heading": "Se deixado em branco, sempre refletirá o texto do cabeçalho",
-    "retrieving_from_page": "Pegando da página web..."
+    "retrieving_from_page": "Pegando da página web...",
+    "title_from_attachment": "Se não estiver definido, sempre refletirá o título do anexo",
+    "top_of_note": "Link para a nota (padrão)",
+    "select_note_for_targets": "Selecione uma nota para exibir os títulos e âncoras aos quais você pode criar links.",
+    "inspecting_note": "Inspecionando a estrutura da nota"
   },
   "branch_prefix": {
     "prefix": "Prefixo",
@@ -800,7 +804,9 @@
     "note_is_always_editable": "A nota é sempre editável, independentemente do seu tamanho."
   },
   "note-map": {
-    "button-link-map": "Mapa de Links",
+    "button-link-map_one": "Mapa de Links",
+    "button-link-map_many": "",
+    "button-link-map_other": "",
     "button-tree-map": "Mapa em Árvore"
   },
   "tree-context-menu": {
@@ -1698,8 +1704,6 @@
     "save_password": "Salvar senha",
     "password_stored": "A senha do backup foi salva.",
     "password_not_stored": "A senha do backup não pôde ser salva.",
-    "encryption_not_disabled": "A senha do backup foi removida, mas a criptografia não pôde ser desativada. Os backups não serão criptografados até você ativar a criptografia novamente.",
-    "encryption_not_enabled": "A senha do backup foi salva, mas a criptografia não pôde ser ativada. Os backups não serão criptografados até você ativá-la.",
     "compressed": "Comprimido",
     "encrypted": "Criptografado"
   },
@@ -1776,7 +1780,6 @@
     "refresh-saved-search-results": "Atualizar resultados de pesquisa salvos",
     "create-child-note": "Criar nota filha",
     "unhoist": "Desafixar",
-    "toggle-sidebar": "Alternar barra lateral",
     "dropping-not-allowed": "Não é permitido soltar notas neste local.",
     "follow-active-note": "Seguir a nota ativa",
     "follow-active-note-title": "Rola a árvore e expande os nós pais para mostrar a nota ativa. Quando desativado, a árvore permanece no lugar e apenas o destaque de fundo é atualizado.",

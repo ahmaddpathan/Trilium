@@ -22,6 +22,10 @@ vi.mock("../../services/utils", async (importOriginal) => ({
 }));
 
 // A dialog's focus trap would pull focus out of a menu portaled over it.
+vi.mock("../../plugins/plugins", async (importOriginal) => ({
+    ...await importOriginal<typeof import("../../plugins/plugins")>(),
+    isPluginNoteTypePrintable: (mime: string) => mime === "text/vnd.abc"
+}));
 vi.mock("../react/modal_focustrap", () => ({ suspendModalFocusTraps: () => () => {} }));
 
 // The rows are read by their keys.
@@ -206,6 +210,10 @@ describe("NoteContextMenu", () => {
         expect(await isPrintEnabled(buildNote({ title: "Search", type: "search" }))).toBe(true);
         expect(await isPrintEnabled(buildNote({ title: "Search list", type: "search", "#viewType": "list" }))).toBe(true);
         expect(await isPrintEnabled(buildNote({ title: "Search grid", type: "search", "#viewType": "grid" }))).toBe(false);
+
+        // The manifest of its plugin says whether a plugin note prints.
+        expect(await isPrintEnabled(buildNote({ title: "Sheet", type: "plugin", mime: "text/vnd.abc" }))).toBe(true);
+        expect(await isPrintEnabled(buildNote({ title: "Other", type: "plugin", mime: "application/x-other" }))).toBe(false);
     });
 
     it("draws the actions that look into the note as a strip of tiles, or a row where one is left", async () => {
@@ -487,5 +495,115 @@ describe("NoteContextMenu", () => {
             "note_actions.convert_block_references_changed", { lost: 1, moved: 2 });
         expect(await convert([], [ "b2" ])).toHaveLength(2);
         expect(await convert([], [])).toEqual([ "note_actions.convert_to_markdown_successful" ]);
+    });
+
+    it("converts a word-processing document into a text note, and only such a document", async () => {
+        onTestFinished(() => {
+            vi.restoreAllMocks();
+        });
+        vi.spyOn(dialog, "confirm").mockResolvedValue(true);
+        vi.spyOn(ws, "waitForMaxKnownEntityChangeId").mockResolvedValue(undefined);
+        const post = vi.spyOn(server, "post").mockResolvedValue(undefined);
+        const showMessage = vi.spyOn(toast, "showMessage").mockImplementation(() => {});
+
+        /** Opens the menu of a file note and returns its "Convert to text note" row, if any. */
+        async function openMenu(mime: string) {
+            const note = buildNote({ title: "Document", type: "file", mime });
+            const noteContext = new NoteContext(`ntx-document-${mime}`);
+            noteContext.noteId = note.noteId;
+            noteContext.viewScope = { viewMode: "default" };
+            render(null, host);
+            render((
+                <ParentComponent.Provider value={new Component()}>
+                    <NoteContextContext.Provider value={noteContext}>
+                        <NoteContextMenu note={note} noteContext={noteContext} />
+                    </NoteContextContext.Provider>
+                </ParentComponent.Provider>
+            ), host);
+            host.querySelector<HTMLButtonElement>("button")?.click();
+            const rows = await vi.waitFor(() => {
+                const found = [ ...document.querySelectorAll<HTMLElement>(".tn-popup li.dropdown-item") ];
+                expect(found.length).toBeGreaterThan(0);
+                return found;
+            });
+            return { note, row: rows.find((row) => row.textContent?.trim() === "note_actions.convert_to_text") };
+        }
+
+        expect((await openMenu("application/pdf")).row).toBeUndefined();
+
+        const { note, row } = await openMenu("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        expect(row).toBeTruthy();
+        await act(async () => row?.click());
+        await vi.waitFor(() => expect(showMessage).toHaveBeenCalledWith("note_actions.convert_to_text_successful"));
+        expect(post).toHaveBeenCalledWith(`notes/${note.noteId}/convert-to-text`);
+        render(null, host);
+    });
+
+    it("converts a canvas into a handwriting note, and says how many elements were left out", async () => {
+        onTestFinished(() => {
+            vi.restoreAllMocks();
+        });
+        const confirm = vi.spyOn(dialog, "confirm").mockResolvedValue(true);
+        vi.spyOn(ws, "waitForMaxKnownEntityChangeId").mockResolvedValue(undefined);
+        const post = vi.spyOn(server, "post");
+        const showMessage = vi.spyOn(toast, "showMessage").mockImplementation(() => {});
+
+        /** Opens the menu of a note of `type` and returns its conversion row, if any. */
+        async function openMenu(type: "canvas" | "mindMap") {
+            const note = buildNote({ title: "Drawing", type, content: "{}" });
+            const noteContext = new NoteContext(`ntx-handwriting-${type}`);
+            noteContext.noteId = note.noteId;
+            noteContext.viewScope = { viewMode: "default" };
+            render(null, host);
+            render((
+                <ParentComponent.Provider value={new Component()}>
+                    <NoteContextContext.Provider value={noteContext}>
+                        <NoteContextMenu note={note} noteContext={noteContext} />
+                    </NoteContextContext.Provider>
+                </ParentComponent.Provider>
+            ), host);
+            host.querySelector<HTMLButtonElement>("button")?.click();
+            const rows = await vi.waitFor(() => {
+                const found = [ ...document.querySelectorAll<HTMLElement>(".tn-popup li.dropdown-item") ];
+                expect(found.some((row) => row.querySelector(".bx-wrench"))).toBe(true);
+                return found;
+            });
+            const row = rows.find((item) => item.textContent?.trim() === "note_actions.convert_to_handwriting");
+            return { note, row };
+        }
+
+        expect((await openMenu("mindMap")).row).toBeUndefined();
+
+        /** Converts a canvas on a server that left out `skippedElements`, and returns the toasts. */
+        async function convert(skippedElements: number) {
+            post.mockResolvedValueOnce({ skippedElements });
+            showMessage.mockClear();
+            const { note, row } = await openMenu("canvas");
+            expect(row).toBeTruthy();
+            await act(async () => row?.click());
+            await vi.waitFor(() => expect(showMessage).toHaveBeenCalled());
+            expect(post).toHaveBeenCalledWith(`notes/${note.noteId}/convert-to-handwriting`);
+            return showMessage.mock.calls.map(([ message ]) => message);
+        }
+
+        expect(await convert(3)).toEqual([
+            "note_actions.convert_to_handwriting_successful",
+            "note_actions.convert_to_handwriting_skipped"
+        ]);
+        // One message of several paragraphs, shown with its line breaks.
+        expect(confirm.mock.lastCall?.[0]).toMatchObject({
+            type: "p", props: { className: "pre-wrap-text", children: "note_actions.convert_to_handwriting_warning" }
+        });
+        expect(translate).toHaveBeenCalledWith("note_actions.convert_to_handwriting_skipped", { count: 3 });
+        expect(await convert(0)).toEqual([ "note_actions.convert_to_handwriting_successful" ]);
+
+        // Declining the confirmation leaves the note alone.
+        confirm.mockResolvedValue(false);
+        post.mockClear();
+        const { row } = await openMenu("canvas");
+        await act(async () => row?.click());
+        await vi.waitFor(() => expect(confirm).toHaveBeenCalledTimes(3));
+        expect(post).not.toHaveBeenCalled();
+        render(null, host);
     });
 });

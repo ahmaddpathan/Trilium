@@ -1,6 +1,8 @@
 
 
-import type { OptionNames, UserFont, UserTheme } from "@triliumnext/commons";
+import {
+    isPluginOptionName, type OptionNames, type UserFont, type UserTheme
+} from "@triliumnext/commons";
 import type { Request } from "../../http_interface";
 
 import attributeService from "../../services/attributes.js";
@@ -74,11 +76,11 @@ const ALLOWED_OPTIONS = new Set<OptionNames>([
     "imagePngHandling",
     "imageConversionQuality",
     "leftPaneWidth",
+    "mobileLeftPaneWidth",
     "leftPaneVisible",
     "rightPaneWidth",
     "rightPaneCollapsedItems",
     "rightPaneSelectedTab",
-    "rightPaneNoteMapType",
     "rightPaneVisible",
     "presentationSidebarVisible",
     "nativeTitleBarVisible",
@@ -93,9 +95,7 @@ const ALLOWED_OPTIONS = new Set<OptionNames>([
     "dailyBackupEnabled",
     "weeklyBackupEnabled",
     "monthlyBackupEnabled",
-    "customDbBackupDir",
     "backupEnableCompression",
-    "backupEnableEncryption",
     "motionEnabled",
     "shadowsEnabled",
     "smoothScrollEnabled",
@@ -137,12 +137,17 @@ const ALLOWED_OPTIONS = new Set<OptionNames>([
     "textNoteSlashCommandsEnabled",
     "mathFieldEnabled",
     "textNoteContentHintsEnabled",
+    "textNoteScrollRailHighlightsEnabled",
     "textNoteAutoLinkPreviewsEnabled",
     "textNoteLinkTitleRetrievalEnabled",
     "textNoteLinkDetailsRetrievalEnabled",
     "textNoteStickyTableHeadersEnabled",
     "textNoteHtmlSupportEnabled",
     "textNoteVimModeEnabled",
+    "handwritingFingerDrawing",
+    "handwritingPressureSensitivity",
+    "handwritingEraserMode",
+    "handwritingInkSettings",
     "textNoteVimModeNoticeShown",
     "textNoteVimInsertKeysEnabled",
     "textNoteVimStartupCommands",
@@ -175,6 +180,12 @@ const ALLOWED_OPTIONS = new Set<OptionNames>([
     // OCR options
     "ocrAutoProcessImages",
     "ocrMinConfidence"
+]);
+
+// Options the client reads but only the backend writes.
+const READ_ONLY_OPTIONS = new Set<OptionNames>([
+    // The desktop's main process stores it from its folder picker.
+    "customDbBackupDir"
 ]);
 
 // Options that contain secrets (API keys, tokens, etc.).
@@ -323,9 +334,14 @@ function getUserFonts() {
     return ret;
 }
 
-/** Check if an option can be read by the client (GET responses). */
+/**
+ * Check if an option can be read by the client (GET responses). The options of plugins never can,
+ * whatever their key: only the routes of plugin options read or write them.
+ */
 function isReadable(name: string) {
+    if (isPluginOptionName(name)) return false;
     return (ALLOWED_OPTIONS as Set<string>).has(name)
+        || (READ_ONLY_OPTIONS as Set<string>).has(name)
         || name.startsWith("keyboardShortcuts")
         || name.endsWith("Collapsed")
         || name.startsWith("hideArchivedNotes");
@@ -338,7 +354,7 @@ function stripSyncCredentials(host: string) {
 
 /** Check if an option can be written by the client (PUT requests). */
 function isAllowed(name: string) {
-    return isReadable(name)
+    return (isReadable(name) && !(READ_ONLY_OPTIONS as Set<string>).has(name))
         || (WRITE_ONLY_OPTIONS as Set<string>).has(name);
 }
 

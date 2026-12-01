@@ -20,13 +20,21 @@ import utils, {
     isElectron,
     isHtmlEmpty,
     isLaunchBarConfig,
+    isLinux,
     isMac,
     isMobileApp,
+    isNarrowLayout,
     isPreAuthScreen,
     isPWA,
+    isTreeStacked,
     isUpdateAvailable,
+    isWindows,
     mapToKeyValueArray,
+    menuName,
+    NARROW_LAYOUT,
     numberObjectsInPlace,
+    onNarrowLayoutChange,
+    onTabletChange,
     openInAppHelpFromUrl,
     openInReusableSplit,
     randomString,
@@ -35,6 +43,7 @@ import utils, {
     restartDesktopApp,
     reuseAcrossHotReloads,
     rootCauseMessage,
+    STACKED_TREE_LAYOUT,
     toggleBodyClass
 } from "./utils.js";
 
@@ -71,6 +80,12 @@ describe("getSizeFromSvg", () => {
         });
     });
 
+    it("returns null when the dimensions are not numbers", () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        expect(getSizeFromSvg(`<svg width="wide" height="50"></svg>`)).toBeNull();
+        expect(getSizeFromSvg(`<svg width="50" height="tall"></svg>`)).toBeNull();
+    });
+
     it("returns null and warns when neither dimensions nor viewBox are present", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
         const svg = `<svg xmlns="http://www.w3.org/2000/svg"></svg>`;
@@ -90,6 +105,10 @@ describe("string escaping helpers", () => {
 
     it("escapeRegExp escapes regex metacharacters", () => {
         expect(escapeRegExp("a.b*c+(d)")).toBe("a\\.b\\*c\\+\\(d\\)");
+    });
+
+    it("menuName escapes a name into a clipped span", () => {
+        expect(menuName("<b>")).toBe("<span class=\"tn-menu-name\">&lt;b&gt;</span>");
     });
 
     it("replaceHtmlEscapedSlashes turns &#x2F; back into /", () => {
@@ -133,6 +152,7 @@ describe("formatSize", () => {
         expect(formatSize(643_854, 2, total)).toBe("<0.01 GiB");
         expect(formatSize(643_854, 0, total)).toBe("<1 GiB");
         expect(formatSize(0, 2, total)).toBe("0.00 GiB");
+        expect(formatSize(1, undefined, total)).toBe("<0.01 GiB");
     });
 
     it("keeps the places it is given, trailing zeros and all", () => {
@@ -171,6 +191,14 @@ describe("formatDateTime / date helpers", () => {
     it("formatTime (via default export) pads hours and minutes", () => {
         const date = new Date(2024, 0, 1, 3, 4);
         expect(utils.formatTime(date)).toBe("03:04");
+    });
+
+    it("localNowDateTime() signs the offset west and east of UTC", () => {
+        const offset = vi.spyOn(Date.prototype, "getTimezoneOffset");
+        offset.mockReturnValue(300);
+        expect(utils.localNowDateTime()).toMatch(/-0500$/);
+        offset.mockReturnValue(-330);
+        expect(utils.localNowDateTime()).toMatch(/\+0530$/);
     });
 
     it("now() returns a HH:MM:SS string", () => {
@@ -287,6 +315,51 @@ describe("platform / device detection", () => {
         expect(isElectron()).toBe(true);
     });
 
+    it("isLinux / isWindows read the platform the server reports", () => {
+        const original = window.glob.platform;
+        try {
+            window.glob.platform = "linux";
+            expect([ isLinux(), isWindows() ]).toEqual([ true, false ]);
+            window.glob.platform = "win32";
+            expect([ isLinux(), isWindows() ]).toEqual([ false, true ]);
+        } finally {
+            window.glob.platform = original;
+        }
+    });
+
+    it("reads the layout media queries and follows their changes until unsubscribed", () => {
+        const queries = new Map<string, { matches: boolean, listeners: Set<() => void> }>();
+        vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+            const state = queries.get(query) ?? { matches: false, listeners: new Set() };
+            queries.set(query, state);
+            return {
+                get matches() {
+                    return state.matches;
+                },
+                addEventListener: (_type: string, listener: () => void) => state.listeners.add(listener),
+                removeEventListener: (_type: string, listener: () => void) => state.listeners.delete(listener)
+            } as unknown as MediaQueryList;
+        });
+
+        expect([ isNarrowLayout(), isTreeStacked() ]).toEqual([ false, false ]);
+        const narrow = queries.get(NARROW_LAYOUT);
+        const stacked = queries.get(STACKED_TREE_LAYOUT);
+        if (narrow) narrow.matches = true;
+        if (stacked) stacked.matches = true;
+        expect([ isNarrowLayout(), isTreeStacked() ]).toEqual([ true, true ]);
+
+        const onNarrow = vi.fn();
+        const onTablet = vi.fn();
+        const stopNarrow = onNarrowLayoutChange(onNarrow);
+        const stopTablet = onTabletChange(onTablet);
+        expect([ narrow?.listeners.has(onNarrow), stacked?.listeners.has(onTablet) ])
+            .toEqual([ true, true ]);
+
+        stopNarrow();
+        stopTablet();
+        expect([ narrow?.listeners.size, stacked?.listeners.size ]).toEqual([ 0, 0 ]);
+    });
+
     it("isMac reads navigator.platform", () => {
         const spy = vi.spyOn(navigator, "platform", "get");
         spy.mockReturnValue("MacIntel");
@@ -352,6 +425,32 @@ describe("platform / device detection", () => {
         expect(fileAccept(".enex")).toBe("*/*");
     });
 
+    it("takes a mobile viewport that docks the tree for a tablet's, which shows the desktop launchers", () => {
+        const original = window.glob.device;
+        let isTreeStacked = true;
+        vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+            matches: query === STACKED_TREE_LAYOUT && isTreeStacked
+        }) as MediaQueryList);
+        try {
+            window.glob.device = "mobile";
+            expect([ utils.isTablet(), utils.hasDesktopLaunchBar(), utils.getLaunchBarRootId() ])
+                .toEqual([ false, false, "_lbMobileRoot" ]);
+
+            // A foldable, as it unfolds.
+            isTreeStacked = false;
+            expect([ utils.isTablet(), utils.hasDesktopLaunchBar(), utils.getLaunchBarRootId() ])
+                .toEqual([ true, true, "_lbRoot" ]);
+
+            window.glob.device = "desktop";
+            isTreeStacked = true;
+            expect([ utils.isTablet(), utils.hasDesktopLaunchBar(), utils.getLaunchBarRootId() ])
+                .toEqual([ false, true, "_lbRoot" ]);
+        } finally {
+            window.glob.device = original;
+            vi.restoreAllMocks();
+        }
+    });
+
     it("isMobile / isDesktop respond to glob.device", () => {
         const original = window.glob.device;
         window.glob.device = "mobile";
@@ -401,6 +500,18 @@ describe("isIOS (named export)", () => {
         uaSpy.mockReturnValue("iPad");
         expect(isIOS()).toBe(true);
         uaSpy.mockReturnValue("Windows");
+        expect(isIOS()).toBe(false);
+    });
+
+    it("tells an iPad, which reports a Mac user agent, from a Mac by its touch points", async () => {
+        const { isIOS } = await import("./utils.js");
+        vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+            + "Version/26.5 Safari/605.1.15"
+        );
+        const touchPoints = vi.spyOn(navigator, "maxTouchPoints", "get").mockReturnValue(5);
+        expect(isIOS()).toBe(true);
+        touchPoints.mockReturnValue(0);
         expect(isIOS()).toBe(false);
     });
 });
@@ -534,6 +645,21 @@ describe("DOM / clipboard helpers (default export)", () => {
         expect(setData).toHaveBeenCalledWith("text/html", "<b>x</b>");
         expect(setData).toHaveBeenCalledWith("text/plain", "x");
         delete (document as any).execCommand;
+    });
+
+    it("copyHtmlToClipboard leaves later copies alone after execCommand throws", () => {
+        (document as any).execCommand = () => {
+            throw new Error("execCommand failed");
+        };
+        expect(() => utils.copyHtmlToClipboard("<b>old</b>")).toThrow("execCommand failed");
+        delete (document as any).execCommand;
+
+        const setData = vi.fn();
+        const later: any = new Event("copy", { cancelable: true });
+        later.clipboardData = { setData };
+        document.dispatchEvent(later);
+        expect(later.defaultPrevented).toBe(false);
+        expect(setData).not.toHaveBeenCalled();
     });
 
     it("copyHtmlToClipboard tolerates a copy event without clipboardData", () => {
@@ -821,6 +947,28 @@ describe("SVG downloads (default export)", () => {
         expect(canvasSizes).toEqual([ { width: 200, height: 100 } ]); // default scale is 2
         expect(drawImage).toHaveBeenCalled();
         expect(downloads).toEqual([ { name: "diagram.png", href: "data:image/png;base64,BBB" } ]);
+    });
+
+    it("downloadSvgAsPng rejects when the canvas cannot be drawn on", async () => {
+        captureObjectUrls();
+        vi.stubGlobal("Image", class {
+            src = "";
+            decode = vi.fn(async () => {});
+        });
+        const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
+
+        try {
+            getContext.mockReturnValue(null);
+            await expect(utils.downloadSvgAsPng("diagram", `<svg width="10" height="10"></svg>`))
+                .rejects.toThrow("drawable");
+
+            getContext.mockReturnValue({ drawImage: vi.fn() } as unknown as RenderingContext);
+            for (const svg of [ `<svg width="0" height="10"></svg>`, `<svg width="10" height="0"></svg>` ]) {
+                await expect(utils.downloadSvgAsPng("diagram", svg)).rejects.toThrow("drawable");
+            }
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     it("downloadSvgAsPng rejects when the SVG has no usable dimensions", async () => {

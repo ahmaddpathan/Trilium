@@ -42,8 +42,8 @@
 /api/keyboard-shortcuts-for-notes
 /api/note-map/*/backlink-count
 /api/notes/*/attachments
-/api/notes/*/blob
 /api/notes/*/metadata
+/api/plugins
 /api/script/startup
 /api/script/widgets
 /api/tree
@@ -98,12 +98,15 @@
 /src/index.ts
 /src/layouts/DesktopLayout.css
 /src/layouts/DesktopLayout.tsx
+/src/layouts/TabBar.css
+/src/layouts/TabBar.tsx
 /src/layouts/layout_commons.css
 /src/layouts/layout_commons.tsx
 /src/layouts/render_layout.ts
 /src/menus/browser_context_menu.ts
 /src/menus/context_menu.ts
 /src/services/appearance.ts
+/src/services/attachment_groups.ts
 /src/services/attributes.ts
 /src/services/backend_scripting.ts
 /src/services/block_excerpts.ts
@@ -149,6 +152,7 @@
 /src/services/oauth_status.ts
 /src/services/open.ts
 /src/services/options.ts
+/src/plugins/plugins.ts
 /src/services/protected_session.ts
 /src/services/protected_session_holder.ts
 /src/services/resizer.ts
@@ -354,6 +358,8 @@
 /src/widgets/react/shortcut_kbd.tsx
 /src/widgets/react/tooltip.css
 /src/widgets/scroll_padding.tsx
+/src/widgets/scroll_rail.css
+/src/widgets/scroll_rail.tsx
 /src/widgets/search/SearchStringEditor.tsx
 /src/widgets/search/search_completions.ts
 /src/widgets/search_field_editor.css
@@ -374,6 +380,7 @@ ws://*/
 ? /api/attachments/*/image/*
 ? /api/attachments/download/*
 ? /api/branches/*/expanded/*
+? /api/notes/*/blob
 ? /api/notes/download/*
 ? /api/recent-notes
 ? /api/search-templates

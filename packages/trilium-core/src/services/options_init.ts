@@ -200,6 +200,7 @@ const defaultOptions: DefaultOption[] = [
     { name: "contentManagerSortOrder", value: "title", isSynced: true },
     { name: "contentManagerViewMode", value: "category", isSynced: true },
     { name: "leftPaneWidth", value: "25", isSynced: false },
+    { name: "mobileLeftPaneWidth", value: "0", isSynced: false },
     { name: "leftPaneVisible", value: "true", isSynced: false },
     { name: "rightPaneWidth", value: "25", isSynced: false },
     { name: "rightPaneVisible", value: "true", isSynced: false },
@@ -208,7 +209,6 @@ const defaultOptions: DefaultOption[] = [
     { name: "presentationSidebarVisible", value: "true", isSynced: false },
     // Synced, unlike the rest of the pane's state: which map to read connections as is a preference
     // rather than where a window happens to be left standing.
-    { name: "rightPaneNoteMapType", value: "link", isSynced: true },
     { name: "nativeTitleBarVisible", value: "false", isSynced: false },
     { name: "eraseEntitiesAfterTimeInSeconds", value: "604800", isSynced: true }, // default is 7 days
     { name: "eraseEntitiesAfterTimeScale", value: "86400", isSynced: true }, // default 86400 seconds = Day
@@ -332,6 +332,7 @@ const defaultOptions: DefaultOption[] = [
     { name: "textNoteSlashCommandsEnabled", value: "true", isSynced: true },
     { name: "mathFieldEnabled", value: "true", isSynced: true },
     { name: "textNoteContentHintsEnabled", value: "true", isSynced: true },
+    { name: "textNoteScrollRailHighlightsEnabled", value: "true", isSynced: false },
     { name: "textNoteAutoLinkPreviewsEnabled", value: "true", isSynced: true },
     { name: "textNoteLinkTitleRetrievalEnabled", value: "true", isSynced: true },
     { name: "textNoteLinkDetailsRetrievalEnabled", value: "true", isSynced: true },
@@ -340,6 +341,10 @@ const defaultOptions: DefaultOption[] = [
     // them is worse than their absence. See `textNoteHtmlSupportEnabled` for what turning it off costs.
     { name: "textNoteHtmlSupportEnabled", value: "false", isSynced: true },
     { name: "textNoteVimModeEnabled", value: "false", isSynced: false },
+    { name: "handwritingFingerDrawing", value: "false", isSynced: false },
+    { name: "handwritingPressureSensitivity", value: "60", isSynced: false },
+    { name: "handwritingEraserMode", value: "stroke", isSynced: false },
+    { name: "handwritingInkSettings", value: "{}", isSynced: false },
     { name: "textNoteVimModeNoticeShown", value: "false", isSynced: false },
     { name: "textNoteVimInsertKeysEnabled", value: "false", isSynced: true },
     { name: "textNoteVimStartupCommands", value: "", isSynced: true },

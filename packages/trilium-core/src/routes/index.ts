@@ -1,4 +1,5 @@
 import optionsApiRoute from "./api/options";
+import pluginOptionsApiRoute from "./api/plugin_options";
 import treeApiRoute from "./api/tree";
 import keysApiRoute from "./api/keys";
 import notesApiRoute from "./api/notes";
@@ -34,6 +35,7 @@ import exportRoute from "./api/export";
 import scriptRoute from "./api/script";
 import backendLogRoute from "./api/backend_log";
 import backupRoute from "./api/backup";
+import { getInstalledPlugins } from "../services/plugins";
 import databaseInfoRoute from "./api/database_info";
 import passwordApiRoute from "./api/password";
 import loginApiRoute from "./api/login";
@@ -102,6 +104,9 @@ export function buildSharedApiRoutes({ route, asyncRoute, asyncRouteWithoutTrans
 
     apiRoute(PST, "/api/notes/:noteId/convert-to-attachment", notesApiRoute.convertNoteToAttachment);
     apiRoute(PST, "/api/notes/:noteId/convert-format", notesApiRoute.convertNoteFormat);
+    apiRoute(PST, "/api/notes/:noteId/convert-to-handwriting", notesApiRoute.convertNoteToHandwriting);
+    apiRoute(PST, "/api/notes/:noteId/annotate-pdf", notesApiRoute.annotatePdfNote);
+    asyncApiRoute(PST, "/api/notes/:noteId/convert-to-text", notesApiRoute.convertDocumentToText);
     apiRoute(GET, "/api/notes/:noteId", notesApiRoute.getNote);
     apiRoute(GET, "/api/notes/:noteId/blob", notesApiRoute.getNoteBlob);
     apiRoute(GET, "/api/notes/:noteId/metadata", notesApiRoute.getNoteMetadata);
@@ -111,8 +116,10 @@ export function buildSharedApiRoutes({ route, asyncRoute, asyncRouteWithoutTrans
     apiRoute(PUT, "/api/notes/:noteId/blocks", notesApiRoute.updateNoteBlocks);
     asyncApiRoute(GET, "/api/notes/:noteId/references", notesApiRoute.getNoteReferences);
     apiRoute(PST, "/api/notes/:noteId/references", notesApiRoute.createNoteReference);
+    apiRoute(GET, "/api/notes/:noteId/references/marked", notesApiRoute.getMarkedNoteHeadings);
     apiRoute(GET, "/api/notes/:noteId/toc", tocApiRoute.getNoteToc);
     apiRoute(PUT, "/api/notes/:noteId/toc", tocApiRoute.saveNoteToc);
+    asyncApiRoute(PST, "/api/notes/:noteId/toc/build", tocApiRoute.buildNoteToc);
     apiRoute(DEL, "/api/notes/:noteId", notesApiRoute.deleteNote);
     apiRoute(PUT, "/api/notes/:noteId/undelete", notesApiRoute.undeleteNote);
     apiRoute(PST, "/api/notes/:noteId/revision", notesApiRoute.forceSaveRevision);
@@ -132,6 +139,7 @@ export function buildSharedApiRoutes({ route, asyncRoute, asyncRouteWithoutTrans
     apiRoute(GET, "/api/attachments/:attachmentId", attachmentsApiRoute.getAttachment);
     apiRoute(GET, "/api/attachments/:attachmentId/all", attachmentsApiRoute.getAllAttachments);
     apiRoute(PST, "/api/attachments/:attachmentId/convert-to-note", attachmentsApiRoute.convertAttachmentToNote);
+    apiRoute(PST, "/api/attachments/:attachmentId/annotate-pdf", attachmentsApiRoute.annotatePdfAttachment);
     apiRoute(DEL, "/api/attachments/:attachmentId", attachmentsApiRoute.deleteAttachment);
     apiRoute(PUT, "/api/attachments/:attachmentId/rename", attachmentsApiRoute.renameAttachment);
     apiRoute(GET, "/api/attachments/:attachmentId/blob", attachmentsApiRoute.getAttachmentBlob);
@@ -139,6 +147,8 @@ export function buildSharedApiRoutes({ route, asyncRoute, asyncRouteWithoutTrans
         tocApiRoute.getAttachmentReferences);
     apiRoute(GET, "/api/attachments/:attachmentId/toc", tocApiRoute.getAttachmentToc);
     apiRoute(PUT, "/api/attachments/:attachmentId/toc", tocApiRoute.saveAttachmentToc);
+    asyncApiRoute(PST, "/api/attachments/:attachmentId/toc/build",
+        tocApiRoute.buildAttachmentToc);
 
     apiRoute(GET, "/api/notes/:noteId/attributes", attributesRoute.getEffectiveNoteAttributes);
     apiRoute(PST, "/api/notes/:noteId/attributes", attributesRoute.addNoteAttribute);
@@ -240,10 +250,14 @@ export function buildSharedApiRoutes({ route, asyncRoute, asyncRouteWithoutTrans
 
     asyncApiRoute(PST, "/api/sync/test", syncApiRoute.testSync);
     asyncApiRoute(PST, "/api/sync/now", syncApiRoute.syncNow);
+    apiRoute(PST, "/api/sync/download-blob/:blobId", syncApiRoute.downloadBlobNow);
     apiRoute(PST, "/api/sync/fill-entity-changes", syncApiRoute.fillEntityChanges);
     apiRoute(PST, "/api/sync/force-full-sync", syncApiRoute.forceFullSync);
     route(GET, "/api/sync/check", [checkApiAuth], syncApiRoute.checkSync, apiResultHandler);
     route(GET, "/api/sync/changed", [checkApiAuth], syncApiRoute.getChanged, apiResultHandler);
+    route(GET, "/api/sync/blobs/:blobId", [checkApiAuth], syncApiRoute.getBlob);
+    route(PUT, "/api/sync/blobs/:blobId", [checkApiAuth], syncApiRoute.uploadBlob, apiResultHandler);
+    route(PST, "/api/sync/blob-sizes", [checkApiAuth], syncApiRoute.getBlobSizes, apiResultHandler);
     route(PUT, "/api/sync/update", [checkApiAuth], syncApiRoute.update, apiResultHandler);
     route(PST, "/api/sync/finished", [checkApiAuth], syncApiRoute.syncFinished, apiResultHandler);
     route(PST, "/api/sync/check-entity-changes", [checkApiAuth], syncApiRoute.checkEntityChanges, apiResultHandler);
@@ -308,6 +322,7 @@ export function buildSharedApiRoutes({ route, asyncRoute, asyncRouteWithoutTrans
 
     apiRoute(PST, "/api/note-map/:noteId/tree", noteMapRoute.getTreeMap);
     apiRoute(PST, "/api/note-map/:noteId/link", noteMapRoute.getLinkMap);
+    apiRoute(PST, "/api/note-map/:noteId/rootLinks", noteMapRoute.getRootLinksMap);
     apiRoute(GET, "/api/note-map/:noteId/backlinks", noteMapRoute.getBacklinks);
     apiRoute(GET, "/api/note-map/:noteId/backlink-count", noteMapRoute.getBacklinkCount);
 
@@ -391,6 +406,9 @@ export function buildSharedApiRoutes({ route, asyncRoute, asyncRouteWithoutTrans
 
     apiRoute(PST, "/api/script/run/:noteId", scriptRoute.run);
     apiRoute(GET, "/api/script/startup", scriptRoute.getStartupBundles);
+    apiRoute(GET, "/api/plugins", getInstalledPlugins);
+    apiRoute(GET, "/api/plugins/:pluginId/options", pluginOptionsApiRoute.getOptions);
+    apiRoute(PUT, "/api/plugins/:pluginId/options/:scope/:key", pluginOptionsApiRoute.setOption);
     apiRoute(GET, "/api/script/widgets", scriptRoute.getWidgetBundles);
     apiRoute(PST, "/api/script/bundle/:noteId", scriptRoute.getBundle);
     apiRoute(GET, "/api/script/relation/:noteId/:relationName", scriptRoute.getRelationBundles);

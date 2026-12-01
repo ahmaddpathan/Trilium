@@ -20,7 +20,7 @@ import { type ImageProvider, initImageProvider } from "./services/image_provider
 import { type CoreConfig, initConfig } from "./services/config";
 
 export { default as LogService, getLog } from "./services/log";
-export { default as FileBasedLogService, type LogFileInfo } from "./services/file_based_log";
+export { default as FileBasedLogService, type LogFileInfo, type LogFileTail } from "./services/file_based_log";
 export { default as BackupService, getBackup, initBackup, type BackupOptionsService } from "./services/backup";
 export type * from "./services/sql/types";
 export * from "./services/sql/index";
@@ -167,6 +167,7 @@ export { type CoreConfig, initConfig, getConfig } from "./services/config";
 export { default as imageService } from "./services/image";
 export { t } from "i18next";
 export type { RequestProvider, ExecOpts, CookieJar, FetchApiOpts, FetchResourceOpts, FetchedResource } from "./services/request";
+export { RequestStallError, RequestStatusError } from "./services/request";
 export type * from "./meta";
 export type {
     QueryString, QueryValue, Request, RequestHeaders, Response, ResponseLocals
@@ -176,6 +177,7 @@ export { resolveYouTubePreview, storeFavicon } from "./routes/api/link_embed";
 
 export { getZipProvider, type ZipArchive, type ZipProvider } from "./services/zip_provider";
 export { default as zipImportService } from "./services/import/zip";
+export { getInstalledPlugins, getPluginFile, installPlugin } from "./services/plugins";
 export { default as importDispatchService, type ImportOptions } from "./services/import/dispatch";
 export type { File } from "./services/import/common";
 export { default as zipExportService } from "./services/export/zip";

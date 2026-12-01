@@ -1317,7 +1317,9 @@
     "note_is_always_editable": "Poznámka je vždy editovatelná, bez ohledu na její délku."
   },
   "note-map": {
-    "button-link-map": "Mapa odkazů",
+    "button-link-map_one": "Mapa odkazů",
+    "button-link-map_few": "",
+    "button-link-map_other": "",
     "button-tree-map": "Mapa stromu"
   },
   "tree-context-menu": {
@@ -1474,7 +1476,6 @@
     "refresh-saved-search-results": "Obnovit výsledky uloženého vyhledávání",
     "create-child-note": "Vytvořit dceřinnou poznámku",
     "unhoist": "Unhoist",
-    "toggle-sidebar": "Přepnout boční panel",
     "dropping-not-allowed": "Do této polohy nelze poznámky přesouvat.",
     "clone-indicator-tooltip": "Tato poznámka má {{- count}} rodičů: {{- parents}}",
     "clone-indicator-tooltip-single": "Tato poznámka je klonována (1 další rodič: {{- parent}})",

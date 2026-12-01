@@ -25,6 +25,7 @@ import type LoadResults from "../services/load_results.js";
 import type { AttributeRow, BranchRow } from "../services/load_results.js";
 import noteCreateService from "../services/note_create.js";
 import options from "../services/options.js";
+import { whenPluginsListed } from "../plugins/plugins.js";
 import server from "../services/server.js";
 import { buildShareLink } from "../services/share_link.js";
 import shortcutService from "../services/shortcuts.js";
@@ -232,7 +233,7 @@ export default class NoteTreeWidget extends NoteContextAwareWidget {
         });
 
         // note tree starts initializing already during render which is atypical
-        Promise.all([options.initializedPromise, froca.initializedPromise]).then(() => {
+        Promise.all([options.initializedPromise, froca.initializedPromise, whenPluginsListed()]).then(() => {
             this.applyDensity();
             this.initFancyTree();
             this.settleFirstRender();
@@ -1249,7 +1250,8 @@ export default class NoteTreeWidget extends NoteContextAwareWidget {
 
         for (const noteId of loadResults.getNoteIds()) {
             const contentReloaded = loadResults.isNoteContentReloaded(noteId);
-            if (contentReloaded && !loadResults.isNoteReloaded(noteId, contentReloaded.componentId)) {
+            if (contentReloaded && !loadResults.isNoteReloaded(noteId, contentReloaded.componentId)
+                    && !loadResults.hasNotePropertiesChanged(noteId)) {
                 // Only the note content was reloaded, not the note itself. This would cause a redundant update on every few seconds while editing a note.
                 continue;
             }

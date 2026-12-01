@@ -268,5 +268,15 @@
     "http-status-names": {
       "401": "Unauthorised"
     }
+  },
+  "editorfeatures": {
+    "scroll_rail_highlights_description": "Show coloured marks on the scrollbar so you can see where text is highlighted in the note."
+  },
+  "handwriting": {
+    "color_text": "Text colour",
+    "color_custom": "Custom colour..."
+  },
+  "note_actions": {
+    "convert_to_handwriting_warning": "The freehand strokes, the text and the images of the canvas are kept, with their colours and sizes. Shapes, lines and arrows become pictures, which can be moved but no longer edited. Every other element is removed, and text and images lose their rotation.\n\nA revision of the current note will be saved beforehand so you can restore the canvas. Do you want to continue?"
   }
 }

@@ -85,7 +85,7 @@
     "title_from_heading": "If not set, will always reflect the heading's text",
     "retrieving_from_page": "Retrieving from the web page...",
     "title_from_attachment": "If not set, will always reflect the attachment's title",
-    "top_of_note": "Link to the whole note",
+    "top_of_note": "Link to the note (default)",
     "select_note_for_targets": "Select a note to show the headings and anchors you can link to.",
     "inspecting_note": "Inspecting note structure",
     "heading_reference_failed": "Unable to create reference to the given heading",
@@ -186,6 +186,8 @@
     "format_html_description": "Keeps all formatting",
     "format_markdown_name": "Markdown",
     "format_markdown_description": "Preserves most formatting",
+    "format_docx_name": "Word document",
+    "format_docx_description": "Opens in Word, Google Docs and LibreOffice",
     "format_opml_name": "OPML",
     "format_opml_description": "Outline format with HTML content",
     "format_share_name": "HTML for web",
@@ -197,6 +199,7 @@
     "result_opml": "A single OPML outline file. Note titles and text are included; images, code files and attachments are not.",
     "result_single_html": "A single HTML file. Images and attachments are embedded into it.",
     "result_single_markdown": "A single Markdown (.md) file.",
+    "result_single_docx": "A Word document (.docx) that keeps colors, tables, lists and images. Diagrams and embedded notes are left out.",
     "export": "Export",
     "choose_export_type": "Choose export type first please",
     "preparing_export": "Preparing for export…",
@@ -242,6 +245,7 @@
     "closeActiveTab": "close active tab",
     "activateNextTab": "activate next tab",
     "activatePreviousTab": "activate previous tab",
+    "moveActiveTab": "move active tab left/right",
     "creatingNotes": "Creating notes",
     "createNoteAfter": "create new note after the active note",
     "createNoteInto": "create new sub-note into active note",
@@ -296,6 +300,7 @@
     "textImportedAsText": "Import HTML, Markdown and TXT as text notes if it's unclear from metadata",
     "codeImportedAsCode": "Import recognized code files (e.g. <code>.json</code>) as code notes if it's unclear from metadata",
     "spreadsheetImportedAsSpreadsheet": "Import CSV and Excel files as editable spreadsheets rather than files",
+    "drawingImportedAsHandwriting": "Import RNote and Xournal++ drawings as handwriting notes rather than files",
     "replaceUnderscoresWithSpaces": "Replace underscores with spaces in imported note names",
     "import": "Import",
     "failed": "Import failed: {{message}}.",
@@ -740,6 +745,7 @@
     "share_js": "JavaScript note which will be injected into the share page. JS note must be in the shared sub-tree as well. Consider using 'share_hidden_from_tree'.",
     "share_template": "Embedded JavaScript note that will be used as the template for displaying the shared note. Falls back to the default template. Consider using 'share_hidden_from_tree'.",
     "share_favicon": "Favicon note to be set in the shared page. Typically you want to set it to share root and make it inheritable. Favicon note must be in the shared sub-tree as well. Consider using 'share_hidden_from_tree'.",
+    "docx_template": "Word document (a File note) that the note is written into when it is exported as a Word document, taking its styles, headers, footers and page setup. Typically made inheritable.",
     "is_owned_by_note": "is owned by note",
     "other_notes_with_name": "Other notes with {{attributeType}} name \"{{attributeName}}\"",
     "other_notes_count_one": "{{count}} other note",
@@ -772,6 +778,8 @@
     "map_root_note_id": "The note the note map is drawn from. Defaults to the special value <code>hoisted</code>.",
     "map_exclude_relation": "Comma-delimited relation names to leave out of the note map.",
     "map_include_relation": "Comma-delimited relation names to draw in the note map.",
+    "map_show_all_notes": "Draws the note map of this note however many notes it has, without first asking whether to.",
+    "map_depth": "How many links the link map follows away from its root note, from 1 to 5 (2 by default).",
     "sort_natural": "Sorts numbers in the child notes naturally rather than alphabetically, so that 2 comes before 10. Needs <code>#sorted</code>.",
     "sort_locale": "The language the natural sort follows, e.g. <code>de</code> or <code>zh-CN</code>. Only meaningful with <code>#sortNatural</code>.",
     "bottom": "Keeps this note at the bottom of its parent, which applies only while the parent is sorted.",
@@ -870,7 +878,7 @@
     "map_position": "The position of the note on an image map, as <code>x,y</code> in the map's coordinates: the pixels of the image, unless <code>map:imageBounds</code> names others.",
     "map_shape": "A shape the note is drawn as on an image map, in the same format as <code>geoShape</code> but with <code>x,y</code> points, e.g. <code>circle:400,300 50</code>.",
     "map_image_bounds": "The coordinates of an image map's top-left and bottom-right corners, as <code>x,y x,y</code>, e.g. <code>-512,-512 512,512</code>. Positions on the map are read and written in these coordinates instead of the image's pixels.",
-    "map_type": "Which note map is drawn: <code>link</code> for the relations between notes, or <code>tree</code> for the hierarchy.",
+    "map_type": "Which view of the note map is drawn: <code>rootLinks</code> for the link map of the root note, <code>link</code> for the subtree links, or <code>tree</code> for the tree map.",
     "map_style": "Which style a geo map is drawn in, chosen from the raster and vector styles offered in the collection properties.",
     "map_dark_style": "Tells a geo map that the custom style given in <code>map:style</code> is a dark one, so that the marker titles are drawn light over it. The styles offered in the collection properties say so for themselves and need no such label.",
     "map_scale": "Shows a scale bar on the geo map, or coordinate rulers along the edges of an image map.",
@@ -1090,6 +1098,7 @@
     "rename_attachment_title": "Rename attachment",
     "upload_new_revision": "Upload new revision...",
     "copy_link_to_clipboard": "Copy reference to clipboard",
+    "annotate_pdf": "Annotate by hand",
     "convert_attachment_into_note": "Convert attachment into note...",
     "delete_attachment": "Delete attachment...",
     "upload_success": "New attachment revision has been uploaded.",
@@ -1286,6 +1295,12 @@
     "convert_format_warning_risky": "You are converting between two formats that don't have identical capabilities, so some formatting may be lost and some unsupported elements may be dropped.<br><br>Do you fully assume this risk and want to proceed with the conversion?<br><br>A revision of the current note will be saved beforehand, so you can revert to the original format.",
     "convert_to_markdown_successful": "Note has been converted to Markdown.",
     "convert_to_text_successful": "Note has been converted to a text note.",
+    "convert_to_handwriting": "Convert to handwriting note...",
+    "annotate_pdf": "Annotate by hand",
+    "convert_to_handwriting_warning": "The freehand strokes, the text and the images of the canvas are kept, with their colors and sizes. Shapes, lines and arrows become pictures, which can be moved but no longer edited. Every other element is removed, and text and images lose their rotation.\n\nA revision of the current note will be saved beforehand so you can restore the canvas. Do you want to continue?",
+    "convert_to_handwriting_successful": "Note has been converted to a handwriting note.",
+    "convert_to_handwriting_skipped_one": "{{count}} element that a handwriting note cannot hold was left out. The revision saved before the conversion keeps the canvas as it was.",
+    "convert_to_handwriting_skipped_other": "{{count}} elements that a handwriting note cannot hold were left out. The revision saved before the conversion keeps the canvas as it was.",
     "print_pdf": "Export as PDF...",
     "export_as_image": "Export as image",
     "export_as_image_png": "PNG (raster)",
@@ -1445,13 +1460,25 @@
   },
   "note_map": {
     "expand": "Expand map",
-    "title": "Note Map",
+    "title": "Link Map",
     "fix-nodes": "Fix nodes",
     "link-distance": "Link distance",
     "fit-to-view": "Fit to view",
+    "linked-notes": "Linked notes",
+    "linked-notes-direct": "Directly linked",
+    "linked-notes-up-to": "Up to {{count}} links away",
     "too-many-notes_one": "There is {{count}} note here. Showing it may slow things down.",
     "too-many-notes_other": "There are {{count}} notes here. Showing them all may slow things down.",
-    "show-anyway": "Show map"
+    "show-anyway": "Show map",
+    "layout-progress": "Arranging the notes ({{percent}}%)",
+    "technical_info_drawing": "Map drawing: {{time}} ms",
+    "technical_info_notes": "Notes: {{count}}",
+    "technical_info_relations": "Relations: {{count}}",
+    "technical_info_zoom": "Zoom: {{zoom}}",
+    "always-show": "Always show",
+    "always-show-title": "Always show the map of this note, however many notes it has.",
+    "note-limit": "Note limit",
+    "note-limit-description": "Asks before drawing a map of more than 4,000 notes, which can slow down the application."
   },
   "note_picker": {
     "title": "Choose a note",
@@ -1522,8 +1549,8 @@
     "attributes_definitions_promoted": "A promoted attribute is shown on the note itself as a form field rather than being left to this panel. Definitions usually arrive from a template, and each row names the note it lives on.",
     "highlights_what": "The passages this note picks out by their formatting. That is a wider net than it sounds: an ordinary bold or italic sentence counts, not only text you have highlighted.",
     "highlights_configure": "Which formats count is yours to set: bold, italic, underlined, colored text and text on a background color can each be listed or left out, from the gear in this card's header. Pressing an entry scrolls the note to it.",
-    "note_map_what": "A map of what this note connects to. The link map draws the internal links and relations going in and out of it; the tree map draws where it sits in the note tree. The switcher in this header chooses between the two.",
-    "note_map_interaction": "Hovering a note brings its own connections forward and fades the rest. The expand button opens the same map at the size of the window.",
+    "note_map_what": "The notes this note links to and the notes that link to it.",
+    "note_map_interaction": "Hovering a note highlights its links and fades the rest. The expand button opens a larger map, where you can choose how far it reaches and switch to the subtree links or the tree map.",
     "note_paths_what": "A note can sit in more than one place in the note tree at once, and each of those places is listed here as a path.",
     "note_paths_cloning": "Adding a place is called cloning: nothing is copied, so an edit made under one path shows under all of them, and removing one path leaves the note under the others.",
     "backlinks_what": "The notes pointing at this one, either through a link in their text or through a relation naming it.",
@@ -1638,7 +1665,8 @@
   "split_editor": {
     "render_error": "Unable to render the preview",
     "show_details": "Show details",
-    "last_valid_render": "Showing last valid render"
+    "last_valid_render": "Showing last valid render",
+    "samples": "Samples:"
   },
   "icon_pack": {
     "preview_title": "Icon pack preview",
@@ -1666,8 +1694,11 @@
     "enter_workspace": "Enter workspace {{title}}"
   },
   "blob_stub": {
-    "not_synced": "This note's content is too large to sync to this device. You can open it on the sync server instead.",
-    "open_on_server": "Open on server"
+    "not_synced": "This note's content has not reached this device, and the sync server could not provide it. You can open it on the sync server instead.",
+    "open_on_server": "Open on server",
+    "downloading": "Downloading this note's content from the sync server...",
+    "download_failed": "This note's content could not be downloaded from the sync server. You can try again, or open it on the sync server instead.",
+    "try_again": "Try again"
   },
   "file": {
     "file_preview_not_available": "File preview is not available for this file format.",
@@ -2239,10 +2270,10 @@
     "saturday": "Saturday",
     "sunday": "Sunday",
     "first-week-of-the-year": "First week of the year",
-    "first-week-contains-first-day": "First week contains first day of the year",
-    "first-week-contains-first-thursday": "First week contains first Thursday (ISO 8601)",
-    "first-week-has-minimum-days": "First week has minimum days",
-    "min-days-in-first-week": "Minimum days in first week",
+    "first-week-contains-first-day": "The week that contains January 1",
+    "first-week-contains-first-thursday": "The first week with at least 4 days in the new year (ISO 8601 when weeks start on Monday)",
+    "first-week-has-minimum-days": "The first week with at least a chosen number of days in the new year",
+    "min-days-in-first-week": "Minimum days in the new year",
     "first-week-warning": "Changing this may cause duplicates with existing Week Notes.",
     "formatting-locale": "Date & number format",
     "formatting-locale-auto": "Based on the application's language",
@@ -2296,8 +2327,6 @@
     "save_password": "Save password",
     "password_stored": "The backup password has been saved.",
     "password_not_stored": "The backup password could not be saved.",
-    "encryption_not_disabled": "The backup password was removed, but encryption could not be switched off. Backups will not be encrypted until you turn encryption on again.",
-    "encryption_not_enabled": "The backup password was saved, but encryption could not be switched on. Backups will not be encrypted until you switch it on.",
     "compressed": "Compressed",
     "encrypted": "Encrypted"
   },
@@ -2591,8 +2620,10 @@
     "note_is_always_editable": "Note is always editable, regardless of its length."
   },
   "note-map": {
-    "button-link-map": "Link Map",
-    "button-tree-map": "Tree map"
+    "button-link-map_one": "Link map\n\nNotes with an internal link or relation to or from \"{{title}}\" anywhere in the tree.",
+    "button-link-map_other": "Link map\n\nNotes up to {{count}} internal links or relations away from \"{{title}}\" anywhere in the tree.",
+    "button-subtree-links": "Subtree links\n\nThe internal links and relations between notes at any level under \"{{title}}\".",
+    "button-tree-map": "Tree map\n\nThe hierarchy of notes under \"{{title}}\"."
   },
   "tree-context-menu": {
     "open": "Open",
@@ -2646,6 +2677,7 @@
     "edit-note": "Edit note"
   },
   "note_types": {
+    "plugin": "Plugin note",
     "text": "Text",
     "code": "Code",
     "markdown": "Markdown",
@@ -2656,6 +2688,7 @@
     "book": "Collection",
     "mermaid-diagram": "Mermaid Diagram",
     "canvas": "Canvas",
+    "handwriting": "Handwriting",
     "web-view": "Web View",
     "mind-map": "Mind Map",
     "file": "File",
@@ -2875,7 +2908,8 @@
     "find_placeholder": "Find in text...",
     "replace_placeholder": "Replace with...",
     "replace": "Replace",
-    "replace_all": "Replace all"
+    "replace_all": "Replace all",
+    "nothing_replaced": "Nothing was replaced, because the search did not finish."
   },
   "highlights_list_2": {
     "title_with_count_one": "{{count}} highlight",
@@ -2910,7 +2944,6 @@
     "refresh-saved-search-results": "Refresh saved search results",
     "create-child-note": "Create child note",
     "unhoist": "Unhoist",
-    "toggle-sidebar": "Toggle sidebar",
     "dropping-not-allowed": "Dropping notes into this location is not allowed.",
     "clone-indicator-tooltip": "This note has {{- count}} parents: {{- parents}}",
     "clone-indicator-tooltip-single": "This note is cloned (1 additional parent: {{- parent}})",
@@ -3014,7 +3047,11 @@
   },
   "toc": {
     "table_of_contents": "Table of Contents",
-    "no_headings": "No headings."
+    "no_headings": "No headings.",
+    "building": "Building the table of contents…",
+    "build_failed": "The table of contents could not be read.",
+    "unavailable": "The table of contents is not available.",
+    "retry": "Try again"
   },
   "watched_file_update_status": {
     "title": "File changed outside Trilium",
@@ -3042,7 +3079,9 @@
     "copy_failed": "Cannot copy to clipboard due to permission issues.",
     "copy_success": "Copied to clipboard.",
     "paste_notes": "Paste note(s)",
-    "paste_failed": "The clipboard could not be read."
+    "paste_failed": "The clipboard could not be read.",
+    "copy_ready": "The link is ready to copy.",
+    "copy_button": "Copy"
   },
   "entrypoints": {
     "note-revision-created": "Note revision has been created.",
@@ -3706,7 +3745,9 @@
     "link_title_retrieval_enabled": "Automatically retrieve titles for text links",
     "link_title_retrieval_description": "In the link editor, fill an empty title of a text link with the title of the web page.",
     "link_details_retrieval_enabled": "Automatically retrieve title and description for icon & text links and cards",
-    "link_details_retrieval_description": "In the link editor, fill an empty title or description of an icon & text link or a card with those of the web page."
+    "link_details_retrieval_description": "In the link editor, fill an empty title or description of an icon & text link or a card with those of the web page.",
+    "scroll_rail_highlights_enabled": "Show highlighted text on the scrollbar",
+    "scroll_rail_highlights_description": "Show colored marks on the scrollbar so you can see where text is highlighted in the note."
   },
   "table_view": {
     "new-row": "New row",
@@ -4090,7 +4131,8 @@
   },
   "popup-editor": {
     "maximize": "Switch to full editor",
-    "attachment_title": "Attachment: {{title}}"
+    "attachment_title": "Attachment: {{title}}",
+    "back": "Back to the previous note"
   },
   "server": {
     "unknown_http_error_title": "Communication error with the server",
@@ -4262,7 +4304,11 @@
     "annotation_text_box": "Text box on page {{pageNumber}}",
     "copy_reference": "Copy reference",
     "page_reference": "Page {{pageNumber}}",
-    "annotation_reference": "Annotation on page {{pageNumber}}"
+    "annotation_reference": "Annotation on page {{pageNumber}}",
+    "pages_title": "Pages",
+    "annotations_title": "Annotations",
+    "attachments_title": "Attachments",
+    "layers_title": "Layers"
   },
   "platform_indicator": {
     "available_on": "Available on {{platform}}"
@@ -4345,6 +4391,79 @@
     "sample_event_modeling": "Event Modeling",
     "sample_use_case": "Use Case",
     "sample_agentflow": "Agentflow"
+  },
+  "handwriting": {
+    "pen": "Pen",
+    "highlighter": "Highlighter",
+    "eraser": "Eraser",
+    "eraser_stroke": "Erase whole strokes",
+    "eraser_partial": "Erase parts of strokes",
+    "finger_drawing": "Finger drawing",
+    "pressure_sensitivity": "Pressure sensitivity",
+    "pressure_off": "Off",
+    "pressure_low": "Low",
+    "pressure_normal": "Normal",
+    "pressure_high": "High",
+    "pressure_maximum": "Maximum",
+    "pressure_custom": "Custom",
+    "undo": "Undo",
+    "redo": "Redo",
+    "zoom_to_fit": "Zoom to fit",
+    "layout": "Layout",
+    "layout_pages": "Pages",
+    "layout_infinite": "Infinite canvas",
+    "paper": "Paper",
+    "paper_ruled": "Ruled",
+    "paper_grid": "Grid",
+    "paper_dots": "Dots",
+    "paper_isometric_grid": "Isometric grid",
+    "paper_isometric_dots": "Isometric dots",
+    "paper_blank": "Blank",
+    "paper_always_light": "Always light",
+    "thicker": "Thicker",
+    "thinner": "Thinner",
+    "reset_thickness": "Reset thickness",
+    "size_fine": "Fine",
+    "size_medium": "Medium",
+    "size_bold": "Bold",
+    "color_text": "Text color",
+    "color_red": "Red",
+    "color_blue": "Blue",
+    "color_green": "Green",
+    "color_purple": "Purple",
+    "color_yellow": "Yellow",
+    "color_pink": "Pink",
+    "color_cyan": "Cyan",
+    "color_orange": "Orange",
+    "color_light_green": "Light green",
+    "color_aquamarine": "Aquamarine",
+    "color_light_blue": "Light blue",
+    "color_custom": "Custom color...",
+    "page_counter": "{{current}} / {{total}}",
+    "pan": "Hand (panning tool)",
+    "select": "Select",
+    "insert": "Insert",
+    "insert_image": "Image...",
+    "duplicate_selection": "Duplicate",
+    "delete_selection": "Delete",
+    "insert_pdf": "PDF...",
+    "insert_note": "Note...",
+    "insert_note_title": "Show a note on the paper",
+    "insert_note_self": "A handwriting note cannot show itself.",
+    "remove_pdf": "Remove PDF",
+    "pdf_number": "PDF {{number}}",
+    "pdf_failed": "The PDF \"{{name}}\" could not be added.",
+    "annotate_failed": "The PDF \"{{title}}\" could not be opened for annotation.",
+    "image_failed": "The image \"{{name}}\" could not be added.",
+    "text": "Text",
+    "text_box_empty": "Double-click to type",
+    "delete_text_box": "Remove text box",
+    "open_note_box": "Open note in a new tab",
+    "delete_note_box": "Remove note",
+    "newer_version": "This note was saved by a newer version of Trilium. To edit it, update Trilium on this device.",
+    "technical_info_stroke": "Stroke drawing: {{time}} ms",
+    "technical_info_strokes": "Strokes: {{count}}",
+    "technical_info_tiles": "Tiles: {{count}}"
   },
   "mind-map": {
     "addChild": "Add child",
@@ -5480,7 +5599,7 @@
     "badge_on_tooltip": "Vim mode enabled for this note. Click to turn off.",
     "badge_off_tooltip": "Vim mode disabled for this note. Click to turn on.",
     "menu_note": "Vim mode",
-    "menu_settings": "Settings",
+    "menu_settings": "Options",
     "menu_help": "Help",
     "menu_note_description": "Applies just for this note.",
     "menu_note_description_subtree": "Applies to this note and the notes under it."
@@ -5505,5 +5624,22 @@
     "draft_discarded_after_conversion": "The note was converted while you were editing it, and keeps no revisions, so your unsaved changes were discarded.",
     "draft_kept_blocks_gone": "The blocks that you were editing were changed elsewhere and can no longer be edited here. Your unsaved changes were kept as a revision.",
     "draft_discarded_blocks_gone": "The blocks that you were editing were changed elsewhere and can no longer be edited here. The note keeps no revisions, so your unsaved changes were discarded."
+  },
+  "scroll_rail": {
+    "show_highlights": "Highlights"
+  },
+  "technical_info": {
+    "title": "Technical information",
+    "fps": "{{fps}} frames per second",
+    "slowest_frame": "Slowest frame: {{time}} ms",
+    "surface": "Surface: {{width}}×{{height}} at {{ratio}}×"
+  },
+  "plugins": {
+    "note-type-error": "The plugin for \"{{mime}}\" failed to display this note.\n{{message}}",
+    "frame-left": "The plugin tried to open another page in its place, so it was stopped."
+  },
+  "unsupported_note": {
+    "missing-plugin": "This note was created with a plugin, and none of the installed plugins can display it.\nIts MIME type is \"{{mime}}\".",
+    "unknown-type": "This version of Trilium cannot display notes of type \"{{type}}\"."
   }
 }

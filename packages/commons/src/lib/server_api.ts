@@ -373,14 +373,27 @@ export interface NoteReferencesResponse {
     pendingToc?: PendingToc;
 }
 
-/** The answer of `GET /api/notes/:noteId/toc`, which reads the ToC cache and never builds it. */
+/** A heading of a ToC cache as the ToC routes send it, with the fields of its format. */
+export interface TocOutlineHeading extends TocHeading {
+    /** The parameters of a link to the heading. Absent when no link can reach it. */
+    params?: ReferenceParams;
+}
+
+/**
+ * The answer of `GET /api/notes/:noteId/toc`, which reads the ToC cache and never builds it, and of
+ * `POST /api/notes/:noteId/toc/build`, which builds it.
+ */
 export type CachedTocResponse =
     /** A cache of the document as it is. `blobId` is its `targetBlobHash`. */
-    | { status: "ready"; blobId: string; headings: TocHeading[] }
+    | { status: "ready"; blobId: string; headings: TocOutlineHeading[] }
     /** A cache of an earlier blob of the document. */
-    | { status: "stale"; blobId: string; headings: TocHeading[]; pendingToc?: PendingToc }
+    | { status: "stale"; blobId: string; headings: TocOutlineHeading[]; pendingToc?: PendingToc }
     /** A document with a table of contents format, and no cache to read. */
     | { status: "missing"; pendingToc?: PendingToc }
+    /** The document has a format, and its table of contents could not be read. */
+    | { status: "unreadable" }
+    /** The document is gone, or its content is not available outside a protected session. */
+    | { status: "unavailable" }
     /** A document without a table of contents format. */
     | { status: "none" };
 
@@ -404,19 +417,29 @@ export interface TocConflictResponse {
     message: string;
 }
 
-/** Names a target without `params` for `POST /api/notes/:noteId/references`. */
-export interface CreateReferenceRequest {
-    kind: ReferenceKind;
-    /** The position of the target among the `targets` of its kind. */
-    index: number;
-    /** Its `title` there. */
-    title: string;
+/**
+ * Where a target is, in the version of the note that `blobId` names. On another blob the target
+ * is refused with 409, reason `listing`.
+ */
+export type ReferenceLocator =
     /**
-     * The `blobId` of the listing that the target was picked from. On another blob the target is
-     * refused with 409, reason `listing`. Without it, the target is found as in any listing.
+     * The position of the target among the `targets` of its kind. Without `blobId`, the target is
+     * found as in any listing.
      */
-    blobId?: string;
-}
+    | { index: number; line?: undefined; blobId?: string }
+    /**
+     * The 1-based source line where the block of the target starts, for a provider that reads a
+     * source of its own (Markdown). A line names a block of one version only, so `blobId` is
+     * required.
+     */
+    | { line: number; index?: undefined; blobId: string };
+
+/** Names a target without `params` for `POST /api/notes/:noteId/references`. */
+export type CreateReferenceRequest = {
+    kind: ReferenceKind;
+    /** The `title` of the target. */
+    title: string;
+} & ReferenceLocator;
 
 export interface CreateReferenceResponse {
     /** The link parameters that point at the target. */
@@ -427,6 +450,22 @@ export interface CreateReferenceResponse {
 export interface ReferenceConflictResponse {
     reason: "listing";
     message: string;
+}
+
+/** The answer of `GET /api/notes/:noteId/references/marked`. */
+export interface MarkedHeadingsResponse {
+    /** The blob that the headings and the content were read from, absent for a note without one. */
+    blobId?: string;
+    /** The heading targets, as `GET .../references` lists them, before any filtering. */
+    headings: ReferenceTarget[];
+    /**
+     * The content, with `HEADING_INDEX_ATTRIBUTE` on the opening tag of each of `headings`, valued
+     * `<markToken>.<position>`. The position is the `index` that `POST .../references` takes.
+     * Never saved.
+     */
+    markedContent: string;
+    /** Drawn for this answer and found nowhere in the content. Only marks with it count. */
+    markToken: string;
 }
 
 /** What a save of the content of a note is based on: the blob the editor read, and its format. */
@@ -504,6 +543,12 @@ export interface SaveConflictResponse {
      * A save that keeps its own version replaces them at these blobs.
      */
     attachments?: SavedAttachmentBase[];
+    /**
+     * The content of the note now, for a version conflict of a note whose content is text. The
+     * client saves over it without asking when it holds the content that the save was based on,
+     * as after the note is protected, or the content that the save sends.
+     */
+    content?: string;
 }
 
 /** The answer of `GET /api/notes/:noteId/blocks`. */
@@ -1186,6 +1231,20 @@ export interface ConvertNoteFormatResponse {
     movedBlockIds: string[];
 }
 
+/** The answer to annotating a PDF note or a PDF attachment. */
+export interface AnnotatePdfResponse {
+    /** The handwriting note that annotates the PDF. */
+    noteId: string;
+    /** Whether the call made the note, which otherwise was there already. */
+    created: boolean;
+}
+
+/** The answer to converting a canvas note to a handwriting note. */
+export interface ConvertToHandwritingResponse {
+    /** How many elements of the canvas the handwriting note does not hold. */
+    skippedElements: number;
+}
+
 export type SaveSqlConsoleResponse = CloneResponse;
 
 export type SaveLlmChatResponse = CloneResponse;
@@ -1251,6 +1310,20 @@ export interface NoteMapPostResponse {
     notes: NoteMapNote[];
     links: NoteMapLink[];
     noteIdToDescendantCountMap: Record<string, number>;
+}
+
+/** The numbers of relations a link map can follow away from its root, from fewest to most. */
+export const LINK_MAP_DEPTHS = [ 1, 2, 3, 4, 5 ] as const;
+
+export type LinkMapDepth = (typeof LINK_MAP_DEPTHS)[number];
+
+/** The number of relations a link map follows when its note has no valid `mapDepth` label. */
+export const DEFAULT_LINK_MAP_DEPTH: LinkMapDepth = 2;
+
+/** Reads a link map depth from a label value or a request, falling back to `fallback`. */
+export function toLinkMapDepth(value: unknown, fallback: LinkMapDepth = DEFAULT_LINK_MAP_DEPTH): LinkMapDepth {
+    const depth = Number(value);
+    return LINK_MAP_DEPTHS.find((candidate) => candidate === depth) ?? fallback;
 }
 
 export interface UpdateAttributeResponse {

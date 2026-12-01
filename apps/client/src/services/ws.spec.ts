@@ -15,7 +15,7 @@ const toast = vi.hoisted(() => ({
 const showUnhandledError = vi.hoisted(() => vi.fn());
 const bundle = vi.hoisted(() => ({ getAndExecuteBundle: vi.fn() }));
 const appCtx = vi.hoisted(() => ({ triggerEvent: vi.fn() }));
-const frocaUpdater = vi.hoisted(() => ({ processEntityChanges: vi.fn(async () => {}) }));
+const frocaUpdater = vi.hoisted(() => ({ processEntityChanges: vi.fn(async () => {}), processDownloadedBlob: vi.fn(async () => {}) }));
 const utilsCtrl = vi.hoisted(() => ({
     reloadFrontendApp: vi.fn(),
     timeLimit: vi.fn(async (p: Promise<unknown>, _ms?: number) => p)
@@ -94,10 +94,17 @@ describe("dispatchMessage", () => {
         expect(utilsCtrl.reloadFrontendApp).not.toHaveBeenCalled();
 
         await ws.dispatchMessage({ type: "sync-hash-check-failed", sectors: ["blobs/9"] } as any);
-        expect(toast.showErrorTitleAndMessage).toHaveBeenCalledTimes(1);
+        // An older backend names no sectors.
+        await ws.dispatchMessage({ type: "sync-hash-check-failed" } as any);
+        expect(toast.showErrorTitleAndMessage).toHaveBeenCalledTimes(2);
 
         await ws.dispatchMessage({ type: "consistency-checks-failed" } as any);
         expect(toast.showError).toHaveBeenCalledTimes(1);
+
+        // Only a downloaded blob reloads content; the stub placeholder handles the other outcomes.
+        await ws.dispatchMessage({ type: "blob-download", blobId: "b1", outcome: "failed" });
+        await ws.dispatchMessage({ type: "blob-download", blobId: "b1", outcome: "downloaded" });
+        expect(frocaUpdater.processDownloadedBlob.mock.calls).toEqual([ [ "b1" ] ]);
 
         await ws.dispatchMessage({ type: "api-log-messages", noteId: "n1", messages: ["a"] } as any);
         expect(appCtx.triggerEvent).toHaveBeenCalledWith("apiLogMessages", { noteId: "n1", messages: ["a"] });

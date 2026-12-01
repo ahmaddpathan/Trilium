@@ -151,16 +151,11 @@ export interface OptionDefinitions extends KeyboardShortcutsOptions<KeyboardActi
     /** JPEG quality a lossless image is converted at, kept apart from {@link imageJpegQuality}. */
     imageConversionQuality: number;
     leftPaneWidth: number;
+    /** The width of the tree docked beside the note on a tablet, in pixels; `0` for the default. */
+    mobileLeftPaneWidth: number;
     rightPaneWidth: number;
     rightPaneCollapsedItems: string;
     rightPaneSelectedTab: string;
-    /**
-     * Which map the connections tab draws, `link` or `tree`. A preference of the reader's rather than
-     * a property of any one note: the tab is a lens on whatever note is being read, and a note map
-     * that is a note's own thing — a note map note, a hoisted map — is told which to draw by that
-     * note's own `mapType` label instead.
-     */
-    rightPaneNoteMapType: string;
     eraseEntitiesAfterTimeInSeconds: number;
     eraseEntitiesAfterTimeScale: number;
     autoReadonlySizeText: number;
@@ -317,6 +312,11 @@ export interface OptionDefinitions extends KeyboardShortcutsOptions<KeyboardActi
     mathFieldEnabled: boolean;
     /** Whether the editor surfaces content-area hints (bottom-corner popups that document how to interact with the element under the caret or pointer, e.g. task-state cycle, collapsible-summary shortcut, drag-handle label). */
     textNoteContentHintsEnabled: boolean;
+    /**
+     * Whether the scrollbar of a text note marks the text with a font or background color with a
+     * line in that color.
+     */
+    textNoteScrollRailHighlightsEnabled: boolean;
     /** Whether a URL typed or pasted into a text note is automatically turned into a link preview. The "Link preview" dialog is unaffected and always inserts one on request. */
     textNoteAutoLinkPreviewsEnabled: boolean;
     /** Whether the link editor fills the empty title of a text link with the page's title. */
@@ -344,6 +344,23 @@ export interface OptionDefinitions extends KeyboardShortcutsOptions<KeyboardActi
     textNoteHtmlSupportEnabled: boolean;
     /** Whether text notes are edited with the keys of Vim, on this device. */
     textNoteVimModeEnabled: boolean;
+    /** Whether one finger draws in handwriting notes, on this device. Otherwise fingers pan and zoom. */
+    handwritingFingerDrawing: boolean;
+    /**
+     * How much the pressure of a pen changes the width of the strokes drawn in handwriting notes on
+     * this device, from 0 (not at all) to 100.
+     */
+    handwritingPressureSensitivity: number;
+    /**
+     * Whether the eraser of handwriting notes removes each stroke it touches whole, or only the
+     * parts of strokes it covers, on this device.
+     */
+    handwritingEraserMode: "stroke" | "partial";
+    /**
+     * The color and the thickness of the pen and the highlighter of handwriting notes on this
+     * device, as JSON keyed by tool. A tool missing from it uses its default.
+     */
+    handwritingInkSettings: string;
     /** Whether the notice that explains Vim mode was shown when it was first turned on. */
     textNoteVimModeNoticeShown: boolean;
     /** Whether six more Ctrl keys of Insert mode, such as `Ctrl+V`, follow Vim. */

@@ -55,7 +55,8 @@ import {
 } from "./event_builder";
 import {
     formatDateToLocalISO, formatTimeToLocalISO, isAttributeChangeAffecting, isBranchChangeAffecting,
-    isValidDuration, parseDurationSeconds, parseStartEndDateFromEvent, parseStartEndTimeFromEvent
+    isValidDuration, parseDurationSeconds, parseStartEndDateFromEvent, parseStartEndTimeFromEvent,
+    updateEventTitles
 } from "./utils";
 
 const CALENDAR_VIEWS = [
@@ -129,11 +130,11 @@ export const LOCALE_MAPPINGS: Record<DISPLAYABLE_LOCALE_IDS, (() => Promise<{ de
 };
 
 export default function CalendarView({
-    note, noteIds, onOpenNote, viewConfig, saveConfig
+    note, noteIds, onOpenNote, viewConfig, saveConfig, isReadOnly: forcedReadOnly
 }: ViewModeProps<CalendarViewData>) {
     const parentComponent = useContext(ParentComponent);
     const { noteContext } = useNoteContext();
-    const isReadOnly = useEffectiveReadOnly(note, noteContext);
+    const isReadOnly = useEffectiveReadOnly(note, noteContext) || !!forcedReadOnly;
     const containerRef = useRef<HTMLDivElement>(null);
     const calendarRef = useRef<FullCalendar>(null);
     // The event the view's popovers stand for — a chip clicked, or a range just dragged out (see
@@ -365,17 +366,7 @@ export default function CalendarView({
         }
 
         // Title change.
-        for (const noteId of loadResults.getNoteIds().filter(noteId => drawnNoteIds.has(noteId))) {
-            const event = api.getEventById(noteId);
-            const note = froca.getNoteFromCache(noteId);
-            if (!event || !note) continue;
-            // Only update the title if it has actually changed.
-            // setProp() triggers FullCalendar's eventChange callback, which would
-            // re-save the event's dates and cause unwanted side effects.
-            if (event.title !== note.title) {
-                event.setProp("title", note.title);
-            }
-        }
+        updateEventTitles(api, new Set(loadResults.getNoteIds().filter(noteId => drawnNoteIds.has(noteId))));
     });
 
     return (plugins &&

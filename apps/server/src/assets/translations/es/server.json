@@ -162,8 +162,8 @@
     "custom-widget-title": "Widget personalizado",
     "launch-bar-title": "Barra de lanzamiento",
     "available-launchers-title": "Lanzadores disponibles",
-    "go-to-previous-note-title": "Ir a nota previa",
-    "go-to-next-note-title": "Ir a nota siguiente",
+    "go-to-previous-note-title": "Ir a la nota anterior",
+    "go-to-next-note-title": "Ir a la nota siguiente",
     "new-note-title": "Nueva nota",
     "search-notes-title": "Buscar notas",
     "calendar-title": "Calendario",
@@ -173,7 +173,7 @@
     "quick-search-title": "Búsqueda rápida",
     "protected-session-title": "Sesión protegida",
     "sync-status-title": "Estado de sincronización",
-    "settings-title": "Configuración",
+    "settings-title": "Opciones",
     "options-title": "Opciones",
     "appearance-title": "Apariencia",
     "shortcuts-title": "Atajos",
@@ -231,7 +231,8 @@
   "backend_log": {
     "log-does-not-exist": "El archivo de registro del servidor '{{ fileName }}' todavía no existe.",
     "reading-log-failed": "No se ha podido leer el archivo de registro del servidor '{{ fileName }}'.",
-    "log-file-unavailable": "No se ha podido abrir el archivo de registro, por lo que solo se muestran las entradas más recientes conservadas en memoria. Trilium sigue intentando abrirlo y escribirá estas entradas en él cuando pueda."
+    "log-file-unavailable": "No se ha podido abrir el archivo de registro, por lo que solo se muestran las entradas más recientes conservadas en memoria. Trilium sigue intentando abrirlo y escribirá estas entradas en él cuando pueda.",
+    "earlier-entries-omitted": "Este registro es demasiado largo para mostrarlo completo, por lo que se omiten sus primeros {{size}} MiB. El registro completo está en el archivo {{fileName}}."
   },
   "content_renderer": {
     "note-cannot-be-displayed": "Este tipo de nota no se puede mostrar.",
@@ -318,7 +319,7 @@
     "move-note-down": "Bajar nota",
     "move-note-up-in-hierarchy": "Subir nota en la jerarquía",
     "move-note-down-in-hierarchy": "Bajar nota en la jerarquía",
-    "edit-note-title": "Editar título de nota",
+    "edit-note-title": "Editar el título de la nota",
     "edit-branch-prefix": "Editar prefijo de rama",
     "clone-notes-to": "Clonar notas en",
     "move-notes-to": "Mover notas a",
@@ -465,7 +466,8 @@
   },
   "note_conversion": {
     "revision_before_markdown": "Antes de la conversión a Markdown",
-    "revision_before_text": "Antes de la conversión a nota de texto"
+    "revision_before_text": "Antes de la conversión a nota de texto",
+    "revision_before_handwriting": "Antes de la conversión en nota manuscrita"
   },
   "onenote_import": {
     "root-title": "Importación de OneNote",
@@ -621,5 +623,12 @@
     "detail": "{{- path}}\n\nEste archivo puede ejecutar un programa en su ordenador. Ábralo solo si ha creado usted mismo este enlace y confía en el archivo.",
     "cancel": "Cancelar",
     "open": "Abrir"
+  },
+  "revisions": {
+    "draft_description": "Cambios sin guardar",
+    "fragment_description": "Cambios sin guardar en un extracto"
+  },
+  "handwriting": {
+    "annotation_title": "{{- title}} (anotaciones)"
   }
 }
