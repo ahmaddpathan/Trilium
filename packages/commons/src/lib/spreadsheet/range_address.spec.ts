@@ -119,6 +119,23 @@ describe("readRange", () => {
         expect(readRange(sheet, range("B6"))).toEqual([[{ v: 1350, f: "=SUM(B3:B5)", t: 2 }]]);
     });
 
+    it("marks cells that use a shared formula, so they don't look like plain values", () => {
+        const shared: IWorksheetData = {
+            id: "s",
+            name: "s",
+            cellData: {
+                0: { 0: { v: 100, t: 2 }, 1: { v: 115, f: "=A1*1.15", si: "tax", t: 2 } },
+                1: { 0: { v: 120, t: 2 }, 1: { v: 138, si: "tax", t: 2 } },
+                2: { 1: { si: "tax" } }
+            }
+        };
+        expect(readRange(shared, range("B1:B3"))).toEqual([
+            [{ v: 115, f: "=A1*1.15", si: "tax", t: 2 }],
+            [{ v: 138, si: "tax", t: 2 }],
+            [{ v: null, si: "tax" }]
+        ]);
+    });
+
     it("returns null for empty, style-only and out-of-data cells, keeping the grid shape", () => {
         expect(readRange(sheet, range("A6:C7"))).toEqual([
             [null, { v: 1350, f: "=SUM(B3:B5)", t: 2 }, null],
