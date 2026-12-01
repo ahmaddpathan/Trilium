@@ -31,6 +31,22 @@ The result includes the sheet's ID and name, the normalized range, the note's cu
 
 A read covers at most 10,000 cells, and whole columns or rows such as `A:A` or `2:2` are not supported. This operation reads the note without modifying it. Notes excluded with `#excludeFromLlm` remain hidden, and locked protected notes cannot be read.
 
+### Writing a range of cells
+
+Use `set_spreadsheet_range` to change the values in a rectangle of cells on one sheet. Pass the spreadsheet note's `noteId`, the sheet's ID or name, a range in A1 notation, and `values`, which holds the new cells row by row in the exact shape of the range. Each value is a number, a string, a boolean, or `null` to clear the cell.
+
+The call also needs `expectedBlobId`: the `blobId` returned by `get_spreadsheet_range`, by `get_spreadsheet_info` or by the previous write. If the spreadsheet changed since then, the write is refused and the note stays as it was; read the range again and retry. A successful write returns the sheet's ID and name, the normalized range and the note's new `blobId`. Trilium saves a revision of the note before changing it, unless the note has the `#disableVersioning` label.
+
+A written cell keeps its formatting and loses its previous value and formula. Cells outside the range, the other sheets and the workbook's styles are not changed. Nothing is written when:
+
+*   `values` does not match the shape of the range;
+*   a string starts with `=`, because formulas cannot be written;
+*   the range covers more than 10,000 cells or lies outside the sheet's rows and columns;
+*   a value would land in a cell hidden by a merged cell;
+*   the write would overwrite the cell that holds a shared formula while other cells outside the range still use it.
+
+Notes excluded with `#excludeFromLlm` remain hidden, and locked protected notes cannot be modified.
+
 ### Authentication
 
 To protect your notes from unauthorized access, the MCP server requires authentication. Generally MCP servers need to support OAuth for authentication, but Trilium uses a simpler mechanism using Bearer tokens.
