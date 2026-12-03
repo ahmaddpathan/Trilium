@@ -1,0 +1,47 @@
+name: Bonus Review Follow-up
+on:
+  push:
+    branches: [bonus/review-followup-validation]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: git diff --check 52b0cdb455c1223a09da62c94b132e39d5e05cf5 HEAD
+      - run: pnpm typecheck
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: server
+            spec: mcp_spreadsheet.spec.ts
+          - package: server
+            spec: spreadsheet_tools.spec.ts
+          - package: standalone
+            spec: spreadsheet_tools.spec.ts
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter ${{ matrix.package }} test ${{ matrix.spec }}
