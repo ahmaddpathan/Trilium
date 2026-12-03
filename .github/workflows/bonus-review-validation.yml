@@ -1,0 +1,66 @@
+# Temporary validation only. Never include this workflow in the upstream contribution.
+name: Bonus Review Validation
+on:
+  push:
+    branches: [bonus/validation]
+permissions:
+  contents: read
+concurrency:
+  group: bonus-review-validation
+  cancel-in-progress: true
+jobs:
+  static:
+    name: Build and regenerate documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: git diff --check e5625ce9f9cbf73aa4a2227337a6fbe21b6b9c22 HEAD
+      - run: pnpm edit-docs:sync-docs
+      - name: Save regenerated in-app help
+        uses: actions/upload-artifact@v7
+        with:
+          name: bonus-generated-help
+          path: apps/server/src/assets/help/help_content.json
+          retention-days: 7
+      - run: pnpm typecheck
+      - run: pnpm changelog:lint
+      - run: pnpm server:build
+  test:
+    name: Test ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [server, standalone, commons, client]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run suite with coverage
+        run: pnpm run --filter=${{ matrix.suite }} test --coverage
+      - name: Save test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: bonus-${{ matrix.suite }}-tests
+          path: |
+            apps/${{ matrix.suite }}/test-output/vitest/
+            packages/${{ matrix.suite }}/test-output/vitest/
+          retention-days: 7
