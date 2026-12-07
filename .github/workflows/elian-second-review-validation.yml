@@ -1,0 +1,148 @@
+# Isolated validation only. This workflow is not part of the contribution.
+name: Elian Second Review Validation
+on:
+  push:
+    branches: [bonus/elian-second-review-validation]
+permissions:
+  contents: read
+concurrency:
+  group: elian-second-review-validation
+  cancel-in-progress: true
+env:
+  CANDIDATE: 24c3cb38d3748bc34aaae89c335e6947c0b59ab3
+  UPSTREAM: 7a4dce18590ecc2c1cfa3c568a294aad47298895
+  ORIGINAL_PR_HEAD: 4585b575a13e998637fd44c762d0b1b99a95519a
+  REVIEW_BRANCH: bonus/elian-second-review
+  PR_BRANCH: upstream/mcp-spreadsheet-support
+jobs:
+  sync:
+    name: Synchronize upstream and regenerate help
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.CANDIDATE }}
+          fetch-depth: 0
+      - name: Merge pinned upstream with explicit resolutions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          git fetch --no-tags https://github.com/TriliumNext/Trilium.git "$UPSTREAM"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --no-ff --no-commit "$UPSTREAM" || {
+            git rev-parse --verify MERGE_HEAD >/dev/null
+            git diff --name-only --diff-filter=U
+          }
+          # These files were explicitly reconciled against this exact upstream commit.
+          git checkout "$CANDIDATE" -- apps/server/spec/etapi/mcp.spec.ts apps/client/src/widgets/type_widgets/llm_chat/ToolCallViews.tsx apps/client/src/translations/en/translation.json
+          # Generated artifacts must be regenerated from the combined documentation.
+          git checkout "$UPSTREAM" -- apps/server/src/assets/help/help_content.json apps/server/src/assets/help/help_meta.json
+          if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+            git diff --name-only --diff-filter=U
+            echo "::error::Unexpected merge conflicts require manual reconciliation."
+            exit 1
+          fi
+          git diff --cached --check
+          git commit -m "Merge upstream main for second maintainer review" -m "Preserve upstream changes and reconcile the spreadsheet contribution. Assisted-by: ChatGPT (GPT-6.2)"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Regenerate and check documentation
+        run: |
+          pnpm edit-docs:sync-docs
+          git add -- apps/server/src/assets/help/help_content.json apps/server/src/assets/help/help_meta.json
+          git diff --exit-code
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: regenerate in-app spreadsheet help" -m "Sync help from the merged guide. Assisted-by: ChatGPT (GPT-6.2)"
+          fi
+          git diff --check "$UPSTREAM" HEAD
+          git status --short
+      - name: Publish only synchronized candidate to isolated review branch
+        id: revision
+        run: |
+          test "$(git ls-remote origin "refs/heads/$REVIEW_BRANCH" | cut -f1)" = "$CANDIDATE"
+          git merge-base --is-ancestor "$CANDIDATE" HEAD
+          git push origin "HEAD:refs/heads/$REVIEW_BRANCH"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  static:
+    name: Typecheck, build and changelog
+    needs: sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.sync.outputs.revision }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: git diff --check "$UPSTREAM" HEAD
+      - run: pnpm typecheck
+      - run: pnpm changelog:lint
+      - run: pnpm server:build
+  test:
+    name: Test ${{ matrix.suite }}
+    needs: sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [server, standalone, commons, client]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.sync.outputs.revision }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run suite with coverage
+        run: pnpm run --filter=${{ matrix.suite }} test --coverage
+      - name: Save test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: elian-${{ matrix.suite }}-tests
+          path: |
+            apps/${{ matrix.suite }}/test-output/vitest/
+            packages/${{ matrix.suite }}/test-output/vitest/
+          retention-days: 7
+  publish:
+    name: Publish verified candidate to existing PR branch
+    needs: [sync, static, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.sync.outputs.revision }}
+          fetch-depth: 0
+      - name: Verify PR head and current upstream mergeability
+        run: |
+          test "$(git ls-remote origin "refs/heads/$REVIEW_BRANCH" | cut -f1)" = "$(git rev-parse HEAD)"
+          test "$(git ls-remote origin "refs/heads/$PR_BRANCH" | cut -f1)" = "$ORIGINAL_PR_HEAD"
+          git merge-base --is-ancestor "$ORIGINAL_PR_HEAD" HEAD
+          git fetch --no-tags https://github.com/TriliumNext/Trilium.git main
+          git merge-tree --write-tree HEAD FETCH_HEAD
+      - name: Fast-forward existing PR branch
+        run: git push origin "HEAD:refs/heads/$PR_BRANCH"
