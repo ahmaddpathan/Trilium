@@ -9,7 +9,7 @@ concurrency:
   group: elian-second-review-validation
   cancel-in-progress: true
 env:
-  CANDIDATE: 24c3cb38d3748bc34aaae89c335e6947c0b59ab3
+  CANDIDATE: 5d2aacc9ce5dec131bfc916383fa91f1f4409642
   UPSTREAM: 7a4dce18590ecc2c1cfa3c568a294aad47298895
   ORIGINAL_PR_HEAD: 4585b575a13e998637fd44c762d0b1b99a95519a
   REVIEW_BRANCH: bonus/elian-second-review
@@ -41,7 +41,7 @@ jobs:
             git diff --name-only --diff-filter=U
           }
           # These files were explicitly reconciled against this exact upstream commit.
-          git checkout "$CANDIDATE" -- apps/server/spec/etapi/mcp.spec.ts apps/client/src/widgets/type_widgets/llm_chat/ToolCallViews.tsx apps/client/src/translations/en/translation.json
+          git checkout "$CANDIDATE" -- apps/server/spec/etapi/mcp.spec.ts apps/client/src/widgets/type_widgets/llm_chat/ToolCallViews.tsx apps/client/src/translations/en/translation.json apps/standalone/src/lightweight/llm_skills.ts packages/trilium-core/src/services/llm/skills.ts packages/trilium-core/src/services/llm/tools/index.ts
           # Generated artifacts must be regenerated from the combined documentation.
           git checkout "$UPSTREAM" -- apps/server/src/assets/help/help_content.json apps/server/src/assets/help/help_meta.json
           if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
