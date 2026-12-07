@@ -49,7 +49,7 @@ jobs:
             echo "::error::Unexpected merge conflicts require manual reconciliation."
             exit 1
           fi
-          git diff --cached --check
+          git diff --cached --check "$UPSTREAM"
           git commit -m "Merge upstream main for second maintainer review" -m "Preserve upstream changes and reconcile the spreadsheet contribution. Assisted-by: ChatGPT (GPT-6.2)"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
       - uses: actions/setup-node@v7
