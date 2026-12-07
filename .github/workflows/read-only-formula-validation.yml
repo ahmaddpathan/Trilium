@@ -9,7 +9,7 @@ concurrency:
   group: read-only-formula-validation
   cancel-in-progress: true
 env:
-  CANDIDATE: ca609a72e0f0855426b9ea29f040482a535993b2
+  CANDIDATE: 897a5781da0dd7d63f2b39f102574aeb075a64f8
   UPSTREAM: 7a4dce18590ecc2c1cfa3c568a294aad47298895
 jobs:
   typecheck:
